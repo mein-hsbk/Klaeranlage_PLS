@@ -36,10 +36,10 @@ Schiebern (Wassermelder), Reparaturschalter unter Last, Notüberlauf.
 
 **Abwasserpumpwerk Industriegebiet Ost** (APW-02, östlich des Schwierbachs im Gewerbegebiet, Station „PW Ind.-Ost“,
 Leitwarten-Reiter „PW Ind.-Ost“): Situation der LS „Bernoulli-Gleichung / Anlagenkennlinie“. P-001 wurde vor zwei Tagen
-gegen eine neue Pumpe mit Frequenzumrichter getauscht (Auslegung 80 m³/h bei 22 m für die alte Leitung DN 150),
+gegen eine neue Pumpe mit Frequenzumrichter getauscht (Auslegung 80 m³/h bei 25 m für die alte, inkrustierte Leitung DN 150),
 gleichzeitig wurde die Druckleitung DL-02 (400 m) mit PE-HD da 140 × 8,3 (d_i 123,4 mm) gelinert. P-002 ist die alte
-Pumpe (Festdrehzahl). Pumpenkennlinien wie im Arbeitsblatt, Rohrreibung nach Colebrook mit k = 0,05 mm (entspricht dem
-KSB-Diagramm „neue rohe Stahlrohre“), zusätzlich Einzelverluste; Parallelbetrieb über die gemeinsame Druckleitung,
+Pumpe (Festdrehzahl). Rohrreibung nach Colebrook (Guss 1979 inkrustiert k = 0,5 mm, PE-HD k = 0,01 mm), zusätzlich
+Einzelverluste – P-001 alte Leitung ≈ 80, neue Leitung ≈ 70 m³/h, P-002 ≈ 70, parallel ≈ 85 m³/h; Parallelbetrieb über die gemeinsame Druckleitung,
 H_geo = 20,20 m − Pegel. Vor Ort: Manometer saug-/druckseitig (Δz 0,50 m, Stutzen DN 125/DN 100), Druckmessumformer in der
 Pumpensteuerung, FI-101, FU-Bedienteil (Sollwertquelle FERN/ORT, Handsollwert 25–50 Hz), „Messwerte notieren“,
 Spitzenlast-Zuschaltung von P-002 (nach dem Umbau gesperrt), Anlagendokumentation als Aushang.
@@ -73,7 +73,7 @@ Browser mit jsPDF (`vendor/jspdf.umd.min.js`, wird erst beim ersten Speichern ge
 | Pegelmessung PW Talstraße unplausibel | Messkette LI-001: hydrostatische Sonde 0–5 mWS, 4–20 mA, Einbau 0,10 m über Sohle → Klemmenkasten am Sumpf (Prüfbuchse) → Trennverstärker → Steuerung; Bezug OK Lukenrahmen 3,95 m. Ursache je Start zufällig: Leitungsunterbrechung, Feuchtigkeit im Klemmenkasten, Kapillare der Sonde, Sonde verrutscht/verschlammt, Messbereich falsch parametriert, Trennverstärker defekt, Hochwasserschwimmer verhakt. **Mindestpensum** unabhängig von der Ursache (Abstich, Schleifenstrom, Trennverstärker Ein/Aus, alle Schwimmer, Messprotokoll vor und nach der Instandsetzung, Arbeiten nur im Schwimmer-Notbetrieb) – Glückstreffer ohne Messungen erreichen etwa 6 von 17 Punkten. Messprotokoll als nicht-modales Feld (Taste M, bleibt beim Gehen offen) mit zwei Blättern „vor“/„nach der Instandsetzung“, ablegen und wieder bearbeiten; Sollstrom wird aus der Kennlinie des Messumformers abgelesen, jede Messstelle i. O./n. i. O. bewertet. Eintragungen werden gegen die eigenen Messungen der jeweiligen Phase geprüft (`js/messprotokoll.js`) |
 | PW Industriegebiet Ost: Förderstrom zu gering | LS Bernoulli/Anlagenkennlinie: Betriebspunkt ≈ 58–60 m³/h statt 80 (steilere Anlagenkennlinie nach Relining). Messreihe mit FU (P-002 aus, P-001 HAND, FU ORT, 50 … 40 Hz) → Punkte auf der Anlagenkennlinie, unter ≈ 41 Hz keine Förderung. Sofortmaßnahme Spitzenlast/Parallelbetrieb; Bericht mit Tabelle der notierten Messwerte, Musterlösung mit berechneten Förderhöhen. Zeitraffer ×5 |
 
-Die vollständigen Lösungshinweise stehen im Missionsmenü (aufklappbar) und in `js/missionen.js`.
+Lösungshinweise und Erwartungshorizonte stehen bewusst nicht auf der Seite und nicht im Code, sondern in einem separaten Dokument für Lehrkräfte. Der Missionsbericht nennt bei zufälligen Ursachen nur das gezogene Szenario.
 Neue Missionen: Eintrag in `MISSIONEN` mit Szenario-Codes (`faul`, `bel`, `pw`), Startstation, Auftrag und Prüfschritten.
 Im Prüfungsmodus sind Beschriftungen, Schnellwahl und Erklärtexte ausgeblendet.
 
