@@ -2,17 +2,17 @@
 // Vorgeschichte: Vor zwei Tagen wurde P-001 gegen eine neue, energieeffizientere Pumpe getauscht (mit
 // Frequenzumrichter). Gleichzeitig wurde die schadhafte Druckleitung DN 150 (GGG, 1979) durch Relining
 // mit einem PE-HD-Rohr da 140 × 8,3 (SDR 17, d_i = 123,4 mm) saniert. Die neue Pumpe wurde für die alte
-// Anlagenkennlinie ausgelegt (80 m³/h bei 22 m) – mit dem kleineren Querschnitt stellt sich ein deutlich
-// kleinerer Förderstrom ein. P-002 ist die alte Pumpe (Festdrehzahl) und dient als Reserve.
-// Hydraulik: Rohrreibung nach Colebrook (k = 0,05 mm, ν = 1,0·10⁻⁶ m²/s – entspricht dem KSB-Diagramm
-// „neue rohe Stahlrohre“), dazu Einzelverluste im Pumpwerk. Parallelbetrieb über gemeinsame Druckleitung.
+// Anlagenkennlinie ausgelegt (80 m³/h bei 25 m, gealterte GGG-Leitung) – mit dem kleineren Querschnitt stellt sich ein
+// kleinerer Förderstrom ein (≈ 70 m³/h). P-002 ist die alte Pumpe (Festdrehzahl) und dient als Reserve.
+// Hydraulik: Rohrreibung nach Colebrook (alte GGG-Leitung inkrustiert k = 0,5 mm, PE-HD k = 0,01 mm,
+// ν = 1,0·10⁻⁶ m²/s), dazu Einzelverluste im Pumpwerk. Parallelbetrieb über gemeinsame Druckleitung.
 // Zeitbasis: Sekunden Simulationszeit.
 
 export const PO = {
   A_SUMPF: 50,                      // Pumpensumpf + Stauraum im Zulaufkanal [m²]
   LI_EIN: 1.6, LI_AUS: 0.8, LI_SPITZE: 2.3, LI_HOCH: 2.2, LI_UEB: 2.8, Z_ACHSE: 0.6,
   Z_AUSLAUF: 20.2,                  // Auslauf Übergabeschacht KA über Sumpfsohle → H_geo = 18,0 m bei Pegel 2,20 m (Rückstau)
-  L: 400, D_ALT: 0.150, D_NEU: 0.1234, K_RAU: 0.05e-3, NU: 1.0e-6,
+  L: 400, D_ALT: 0.150, D_NEU: 0.1234, K_ALT: 0.5e-3, K_PE: 0.01e-3, NU: 1.0e-6,   // k: GGG 1979 inkrustiert / PE-HD neu
   DZ_MANO: 0.50,                    // Höhendifferenz der Manometeranschlüsse (druckseitig höher)
   D_SAUG: 0.125, D_DRUCK: 0.100,    // Stutzen-Nennweiten der Pumpen (Saug DN 125 / Druck DN 100)
   KB: 1.25e-4,                      // Einzelverluste je Pumpenstrang (Einlauf, Krümmer, RSK, Schieber) [m/(m³/h)²]
@@ -27,8 +27,8 @@ const G = 9.81, BAR = 0.0981;                                  // 1 m Wassersäu
 
 // Pumpenkennlinien bei Nenndrehzahl (identisch mit dem Arbeitsblatt): H in m, Q in m³/h
 export const PUMPEN = [
-  { nr: 'P-001', name: 'neue Pumpe', baujahr: 2026, H: (q) => 27 + 0.0125 * q - 0.0009375 * q * q, qMax: 155, etaMax: 0.74, qOpt: 82,
-    motor: 7.5, n: 1460, fu: true, schild: ['Q 80 m³/h', 'H 22,0 m', 'n 1460 1/min', 'P 7,5 kW · IE4'] },
+  { nr: 'P-001', name: 'neue Pumpe', baujahr: 2026, H: (q) => 30 + 0.0125 * q - 0.0009375 * q * q, qMax: 155, etaMax: 0.74, qOpt: 82,
+    motor: 7.5, n: 1460, fu: true, schild: ['Q 80 m³/h', 'H 25,0 m', 'n 1460 1/min', 'P 7,5 kW · IE4'] },
   { nr: 'P-002', name: 'alte Pumpe', baujahr: 1994, H: (q) => 32 - 0.0625 * q - 0.0003125 * q * q, qMax: 220, etaMax: 0.63, qOpt: 96,
     motor: 11, n: 1450, fu: false, schild: ['Q 95 m³/h', 'H 23,5 m', 'n 1450 1/min', 'P 11 kW'] },
 ];
@@ -36,12 +36,12 @@ export const PUMPEN = [
 const hPumpe = (k, q, f) => { const r = f / 50; if (r <= 0.05) return 0; return r * r * PUMPEN[k].H(q / r); };
 const etaPumpe = (k, q, f) => { const r = Math.max(0.05, f / 50), P = PUMPEN[k], x = (q / r - P.qOpt) / P.qOpt; return clamp(P.etaMax * (1 - 0.95 * x * x), 0.12, P.etaMax); };
 
-// Rohrreibung (Colebrook, wie im Diagramm „neue rohe Stahlrohre“)
-function lambda(re, d) { let l = 0.02; for (let i = 0; i < 12; i++) l = Math.pow(-2 * Math.log10(2.51 / (re * Math.sqrt(l)) + PO.K_RAU / d / 3.71), -2); return l; }
-export function hvLeitung(q, d = PO.D_NEU, L = PO.L) {
+// Rohrreibung (Colebrook-White)
+function lambda(re, d, k) { let l = 0.02; for (let i = 0; i < 16; i++) l = Math.pow(-2 * Math.log10(2.51 / (re * Math.sqrt(l)) + k / d / 3.71), -2); return l; }
+export function hvLeitung(q, d = PO.D_NEU, L = PO.L, k = d === PO.D_ALT ? PO.K_ALT : PO.K_PE) {
   if (q <= 0.01) return 0;
   const v = 4 * q / 3600 / Math.PI / d / d, re = v * d / PO.NU;
-  return lambda(re, d) * L / d * v * v / (2 * G);
+  return lambda(re, d, k) * L / d * v * v / (2 * G);
 }
 const vRohr = (q, d) => 4 * q / 3600 / Math.PI / d / d;
 

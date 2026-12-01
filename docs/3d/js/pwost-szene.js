@@ -224,8 +224,8 @@ export function buildOst(scene, h, hooks = {}) {
         ['', 'Grund: Korrosion und Undichtigkeiten (Kamerabefahrung)'],
         ['', 'Auslauf Übergabeschacht: 20,20 m über Sohle Pumpensumpf (freier Auslauf)'],
         ['b', 'Pumpen'],
-        ['', 'P-001 (neu): Auslegung Q = 80 m³/h, H = 22,0 m bei 50 Hz, Frequenzumrichter'],
-        ['', '   Auslegung lt. Angebot: H_geo 18 m + Rohrreibung ≈ 4 m'],
+        ['', 'P-001 (neu): Auslegung Q = 80 m³/h, H = 25,0 m bei 50 Hz, Frequenzumrichter'],
+        ['', '   Auslegung lt. Angebot: H_geo 18 m + Rohrreibung Bestand ≈ 6 m + Einzelverluste ≈ 1 m'],
         ['', 'P-002 (Bestand): Q = 95 m³/h bei H = 23,5 m, Festdrehzahl'],
         ['', 'Saugstutzen DN 125, Druckstutzen DN 100'],
         ['b', 'Höhen / Messstellen'],
@@ -254,7 +254,7 @@ export function buildOst(scene, h, hooks = {}) {
 
   reg('ost', g, { name: 'Abwasserpumpwerk Industriegebiet Ost', kks: 'APW-02 · P-001 / P-002 · LI-101 · FI-101',
     text: 'Außenpumpwerk im Gewerbegebiet östlich des Schwierbachs: Hebt das Abwasser über die Druckleitung DL-02 (400 m) zur Kläranlage. Vor zwei Tagen wurde P-001 gegen eine neue Pumpe mit Frequenzumrichter getauscht und die Druckleitung im Relining-Verfahren saniert.',
-    rows: [['Pumpen', 'P-001 neu (2026, FU) · P-002 Bestand (1994)'], ['Druckleitung', 'DL-02, 400 m, DN 150 Guss mit PE-HD-Inliner da 140'], ['Steuerung', 'Niveau LI-101: Ein 1,60 m / Aus 0,80 m'], ['Auslegung P-001', '80 m³/h bei 22 m']], walk: 'ost' });
+    rows: [['Pumpen', 'P-001 neu (2026, FU) · P-002 Bestand (1994)'], ['Druckleitung', 'DL-02, 400 m, DN 150 Guss mit PE-HD-Inliner da 140'], ['Steuerung', 'Niveau LI-101: Ein 1,60 m / Aus 0,80 m'], ['Auslegung P-001', '80 m³/h bei 25 m']], walk: 'ost' });
 
   function update(dt) { const pw = P(); anim.kupplung.forEach((k, i) => { if (pw.p[i].run) k.rotation.x += dt * 25 * pw.p[i].f / 50; }); }
   return { update };

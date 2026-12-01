@@ -24,7 +24,7 @@ export function sammleBericht(m, ctx) {
     charts: (m.charts || []).map((c) => ({ ...c, t0: tStart - (m.vorlauf || 2) * 3600, t1: tEnd, tStart, data: hist[c.src] })),
     hinweise: m.hinweise ? m.hinweise(ereignisse) : [], ereignisse, alarme, tabellen: m.tabellen ? m.tabellen() : [],
     meldungen: ereignisse.filter((e) => e.art === 'meldung').map((e) => e.text.replace(/^MELDUNG an Schichtleitung: /, '')),
-    lehrer: m.lehrerBericht ? m.lehrerBericht() : m.lehrer,
+    szenario: m.szenario ? m.szenario() : '',
   };
 }
 function lastS() { const S = sim.S; return { lvl: S.V / 6, q: S.qProd, pel: S.pel, T: S.T_ft, ch4: S.ch4, f: S.fackel ? 1 : 0 }; }
@@ -102,7 +102,7 @@ export function renderBericht(el, r) {
     <h3>Zeitstrahl der Handlungen</h3>
     ${r.ereignisse.length ? `<table class="rpT"><tr><th>Nr.</th><th>Echtzeit</th><th>Anlage</th><th>Handlung</th></tr>${r.ereignisse.map((e) => `<tr><td class="n">${e.nr}</td><td class="n">${e.real}</td><td class="n">${e.sim}</td><td>${esc(e.text)}</td></tr>`).join('')}</table>` : '<p class="sub">Keine Handlungen protokolliert.</p>'}
     ${r.alarme.length ? `<details><summary>Meldungen der Leitwarte (${r.alarme.length})</summary><table class="rpT">${r.alarme.map((e) => `<tr><td class="n">${e.sim}</td><td>${esc(e.text)}</td></tr>`).join('')}</table></details>` : ''}
-    <details><summary>Musterlösung und Hintergrund (Lehrkräfte)</summary><p>${esc(r.lehrer)}</p></details>`;
+    ${r.szenario ? `<p class="szen"><b>Gezogenes Szenario:</b> ${esc(r.szenario)}</p>` : ''}`;
   for (const cv of el.querySelectorAll('.rpC')) {
     const c = r.charts[+cv.dataset.i], w = cv.clientWidth || 640;
     cv.width = Math.round(w * devicePixelRatio); cv.height = Math.round(w * 0.36 * devicePixelRatio);
@@ -123,7 +123,7 @@ function ladeJsPDF() {
 // Standardschriften im PDF kennen nur Latin-1/WinAnsi: Sonderzeichen ersetzen
 const pdfText = (t) => String(t).replace(/³/g, '3').replace(/²/g, '2').replace(/₂/g, '2').replace(/₃/g, '3').replace(/₄/g, '4').replace(/≈/g, 'ca.').replace(/→/g, '->').replace(/–/g, '-').replace(/[“”„]/g, '"').replace(/[✓✗★☆▶⚠🎯]/g, '').replace(/Δ/g, 'Delta ').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF€…‰•]/g, '?');
 
-export async function berichtAlsPDF(r, { musterloesung = false } = {}) {
+export async function berichtAlsPDF(r) {
   const { jsPDF } = await ladeJsPDF();
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const M = 16, PW = 210, PH = 297, CW = PW - 2 * M;
@@ -190,7 +190,7 @@ export async function berichtAlsPDF(r, { musterloesung = false } = {}) {
   else text('Keine Handlungen protokolliert.');
   if (r.meldungen.length) { h2('Meldung an die Schichtleitung'); for (const m of r.meldungen) text(m, { size: 10 }); }
   if (r.alarme.length) { h2('Meldungen der Leitwarte'); tabelle(['Anlage', 'Meldung'], r.alarme.map((e) => [e.sim, e.text]), [24, CW - 24]); }
-  if (musterloesung) { h2('Musterlösung und Hintergrund'); text(r.lehrer, { size: 9.6 }); }
+  if (r.szenario) { h2('Gezogenes Szenario'); text(r.szenario, { size: 9.6 }); }
 
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
