@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PO, PUMPEN, setWahl, setRep, setSchieber, setFuOrt, setFSoll, setSpitze, setEinPegel, setAusPegel, notieren, messung } from './pwost-modell.js';
 import { sim, logA } from './anlage-sim.js';
-import { f1, f0, noise, gauge, lcd, lamp, plate, senses, makeInstFactory, pipeFactory } from './instrumente.js';
+import { f1, f0, noise, gauge, lcd, lamp, plate, senses, makeInstFactory, pipeFactory, textZeilen } from './instrumente.js';
 
 export const OST = { x: 214, z: 18 };                                         // Mitte Pumpwerk
 export const OST_ORT = { x0: 193, x1: 240, z0: -2, z1: 40 };                 // begehbare Fläche
@@ -200,7 +200,7 @@ export function buildOst(scene, h, hooks = {}) {
       ctx.fillStyle = '#ffeaa7'; ctx.font = `bold ${W * 0.032}px Arial`; ctx.fillText('Ereignisspeicher', W * 0.05, Hc * 0.54);
       ctx.fillStyle = '#dfe6e9'; ctx.font = `${W * 0.027}px Arial`;
       const al = Object.values(pw.alarme).filter((a) => a.klasse !== 'M').sort((a, b) => b.kommt - a.kommt).slice(0, 3).map((a) => `${a.aktiv ? '● ' : '○ '}${a.text.replace('PW Ind.-Ost: ', '')}`);
-      [...al, ...pw.historie].slice(0, 6).forEach((t, k) => ctx.fillText(t, W * 0.05, Hc * (0.61 + k * 0.055)));
+      textZeilen(ctx, [...al, ...pw.historie].slice(0, 6), W * 0.05, Hc * 0.61, Hc * 0.05, W * 0.9, Hc * 0.98);
     },
     actions: () => [
       { label: 'Messwerte notieren', fn: () => toast(notieren(P(), logA)) },
@@ -236,7 +236,8 @@ export function buildOst(scene, h, hooks = {}) {
         ['', 'Ein 1,60 m · Aus 0,80 m · Spitzenlast-Zuschaltung P-002: deaktiviert'],
         ['', 'Freigabe durch: Pumpenservice Rhein-Ruhr / Stadtwerke, Abt. Netze'],
       ];
-      L.forEach(([st, t], k) => { ctx.font = st === 'b' ? `bold ${W * 0.027}px Arial` : `${W * 0.025}px Arial`; ctx.fillText(t, W * 0.05, Hc * (0.085 + k * 0.053)); });
+      ctx.font = `${W * 0.025}px Arial`; const sk = Math.min(1, W * 0.9 / Math.max(...L.map(([, t]) => ctx.measureText(t).width)));
+      L.forEach(([st, t], k) => { ctx.font = st === 'b' ? `bold ${W * 0.027 * sk}px Arial` : `${W * 0.025 * sk}px Arial`; ctx.fillText(t, W * 0.05, Hc * (0.085 + k * 0.053)); });
     } });
 
   // Pumpensumpf: Blick durch die Einstiegsluke

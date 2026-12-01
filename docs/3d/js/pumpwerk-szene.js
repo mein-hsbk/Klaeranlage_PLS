@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PP, LI, PEGEL_KARTE, abstich, schwimmerPruefen, schwimmerFrei, sondeZiehen, sondeBegutachten, sondeReinigen, sondeTauschen, kkOeffnen, kkSicht, kkMessen, aderAuflegen, kkTrocknen, tvMessen, tvTauschen, setNiveauModus, setMessbereich, ausbauen, setWahl, setRep, setSchloss, setSchieber, setAblass, quittieren, setAusPegel, setEinPegel, stopfenNachziehen, vorlageNachfuellen, messung, pumpeName } from './pumpwerk-modell.js';
 import { sim, logA } from './anlage-sim.js';
-import { f1, f0, noise, gauge, lcd, lamp, plate, senses, makeInstFactory, pipeFactory } from './instrumente.js';
+import { f1, f0, noise, gauge, lcd, lamp, plate, senses, makeInstFactory, pipeFactory, textZeilen, passend } from './instrumente.js';
 
 export const PW_ORT = { x0: -205, x1: -139, z0: 52, z1: 80 };          // begehbare Fläche Zufahrt + Pumpwerk
 export const PW_WAENDE = [[-140.3, 52, -139.7, 54.2], [-140.3, 65.8, -139.7, 80]]; // Zaun Westseite (Tor z 54…66)
@@ -173,7 +173,7 @@ export function buildPumpwerk(scene, h, hooks = {}) {
         ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 3; for (const m of [0.4, 0.75]) { ctx.beginPath(); ctx.moveTo(x0 - 8, y0 + hh * (1 - m)); ctx.lineTo(x0 + w + 8, y0 + hh * (1 - m)); ctx.stroke(); }
         ctx.fillStyle = '#dfe6e9'; ctx.font = `${W * 0.045}px Arial`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const st = x.vorlage > 75 ? 'über MAX' : x.vorlage < 40 ? 'unter MIN' : 'zwischen MIN und MAX';
-        [`Schauglas Vorlagebehälter ${nr}`, `Füllstand: ${st}`, `Flüssigkeit: ${x.trueb > 0.3 ? 'trüb, grau-bräunlich' : 'klar, bläulich'}`, '', 'Sollzustand laut Betriebsanweisung:', 'Stand zwischen MIN und MAX, klar.', x.stopfenFest ? 'Verschraubung nachgezogen.' : ''].forEach((t, k) => ctx.fillText(t, W * 0.33, Hc * (0.1 + k * 0.1)));
+        textZeilen(ctx, [`Schauglas Vorlagebehälter ${nr}`, `Füllstand: ${st}`, `Flüssigkeit: ${x.trueb > 0.3 ? 'trüb, grau-bräunlich' : 'klar, bläulich'}`, '', 'Sollzustand laut Betriebsanweisung:', 'Stand zwischen MIN und MAX, klar.', x.stopfenFest ? 'Verschraubung nachgezogen.' : ''].filter((t, k) => t || k === 3), W * 0.33, Hc * 0.1, Hc * 0.09, W * 0.62, Hc * 0.97);
       },
       actions: () => [
         { label: 'Verschraubung nachziehen', fn: () => toast(stopfenNachziehen(P(), i, logA)) },
@@ -230,11 +230,11 @@ export function buildPumpwerk(scene, h, hooks = {}) {
       ctx.fillStyle = '#0d2310'; ctx.fillRect(W * 0.03, Hc * 0.03, W * 0.94, Hc * 0.42);
       ctx.fillStyle = '#7CFC9a'; ctx.font = `${W * 0.031}px monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       const z = (i) => { const x = pw.p[i]; return `${pumpeName(i)} ${WAHL[x.wahl].padEnd(4)} ${(x.stoer ? 'STÖRUNG' : !x.rep ? 'Rep.-Sch.0' : x.run ? 'Betrieb' : 'bereit').padEnd(10)}${f1(x.amp).padStart(5)} A Bh ${f0(x.bh)} St ${x.starts}`; };
-      [`LI-001 Pegel ${pw.lm.valid ? n2(pw.lm.liAnz) + ' m' : '---- '}  FI-001 ${f0(pw.q)} m³/h`, `Ein ${n2(pw.liEin)} m  Aus ${n2(pw.liAus)} m  ${pw.lm.modus === 'sonde' ? 'Sondenbetrieb' : 'NOTBETRIEB Schwimmer'}`, `LI-001 0–${n2(pw.lm.mbPar)} m (4–20 mA), Einbau +0,10 m  S1 ${pw.lm.s1 ? '●' : '○'} S2 ${pw.lm.s2 ? '●' : '○'} S3 ${pw.lm.s3 ? '●' : '○'}`, z(0), z(1), `Notüberlauf seit Start ${f0(pw.vUeb)} m³`].forEach((t, k) => ctx.fillText(t, W * 0.05, Hc * (0.06 + k * 0.075)));
+      { const zz = [`LI-001 Pegel ${pw.lm.valid ? n2(pw.lm.liAnz) + ' m' : '---- '}  FI-001 ${f0(pw.q)} m³/h`, `Ein ${n2(pw.liEin)} m  Aus ${n2(pw.liAus)} m  ${pw.lm.modus === 'sonde' ? 'Sondenbetrieb' : 'NOTBETRIEB Schwimmer'}`, `LI-001 0–${n2(pw.lm.mbPar)} m (4–20 mA), Einbau +0,10 m  S1 ${pw.lm.s1 ? '●' : '○'} S2 ${pw.lm.s2 ? '●' : '○'} S3 ${pw.lm.s3 ? '●' : '○'}`, z(0), z(1), `Notüberlauf seit Start ${f0(pw.vUeb)} m³`]; passend(ctx, zz, W * 0.9, W * 0.031, 'monospace'); zz.forEach((t, k) => ctx.fillText(t, W * 0.05, Hc * (0.06 + k * 0.075))); }
       ctx.fillStyle = '#ffeaa7'; ctx.font = `bold ${W * 0.034}px Arial`; ctx.fillText('Störungsspeicher', W * 0.05, Hc * 0.49);
       ctx.fillStyle = '#dfe6e9'; ctx.font = `${W * 0.029}px Arial`;
       const al = Object.values(pw.alarme).filter((a) => a.klasse !== 'M').sort((a, b) => b.kommt - a.kommt).slice(0, 4).map((a) => `${a.aktiv ? '● ' : '○ '}${a.text.replace('PW Talstr.: ', '')}`);
-      [...al, ...pw.historie].slice(0, 6).forEach((t, k) => ctx.fillText(t, W * 0.05, Hc * (0.56 + k * 0.058)));
+      textZeilen(ctx, [...al, ...pw.historie].slice(0, 6), W * 0.05, Hc * 0.56, Hc * 0.05, W * 0.9, Hc * 0.87);
       ctx.fillStyle = '#81ecec'; ctx.font = `${W * 0.028}px Arial`; ctx.fillText('Betriebsanweisung: Ein 1,60 m · Aus 0,80 m (Saugrohr-Überdeckung)', W * 0.05, Hc * 0.9); ctx.fillText('Förderstrom je Pumpe ≥ 100 m³/h', W * 0.05, Hc * 0.945);
     },
     actions: () => [
