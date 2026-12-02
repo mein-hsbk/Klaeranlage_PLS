@@ -96,6 +96,12 @@
   #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#2d3436;border:1px solid #636e72;padding:9px 14px;border-radius:8px;font-size:13.5px;display:none;z-index:9;max-width:90%}
   @media (max-width:600px){#top{gap:6px;padding-left:8px;padding-right:8px}#top h1{font-size:12px}#top .sub,#simClock,#bHome .t{display:none}#top .btn{padding:6px 7px;font-size:12px}}
   #pls,#log,.card,.mis,#misBar{box-sizing:border-box}
+  #kaffee{position:sticky;bottom:0;margin:6px 0 -4px auto;width:30px;height:30px;cursor:pointer;opacity:.55;transition:opacity .2s}
+  #kaffee:hover{opacity:.9}
+  #kaffee .dampf{animation:kfD 2.4s ease-in-out infinite}
+  #kaffee.leer .dampf{display:none}
+  @keyframes kfD{0%,100%{opacity:.2;transform:translateY(1px)}50%{opacity:.8;transform:translateY(-1px)}}
+  #kfBlase{position:absolute;right:34px;bottom:4px;white-space:nowrap;background:#2d3436;border:1px solid #fdcb6e;color:#ffeaa7;font:12px Arial;padding:4px 8px;border-radius:8px;display:none}
   body.mission #pls{top:calc(env(safe-area-inset-top) + 92px);max-height:calc(100% - 200px)}
   #plsTabs{display:flex;gap:4px;flex:1;margin:0 8px}#plsTabs .btn{font-size:12px;padding:5px 8px}
   #pls td.v.hd{color:#b2bec3;font-family:Arial;font-size:11px}
@@ -199,6 +205,7 @@
   <div class="leg">Trend 12 h, Skala 0–100 %:<i style="background:#ffd32a"></i>LI 609<i style="background:#00d2d3"></i>P el (0–125 kW)<i style="background:#ff9f43"></i>Faulgas (0–80 Nm³/h)<i style="background:#a29bfe"></i>CH4 Vol-%<i style="background:#ff6b6b"></i>T FT (20–45 °C)</div>
   <div id="plsAl"></div>
   </div>
+  <div id="kaffee" title="Kaffee"><svg viewBox="0 0 40 40" width="30" height="30"><g class="dampf" fill="none" stroke="#b2bec3" stroke-width="1.6" stroke-linecap="round"><path d="M14 9c-2-3 2-4 0-7"/><path d="M20 9c-2-3 2-4 0-7"/></g><path d="M29 18h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#dfe6e9" stroke-width="2.4"/><clipPath id="kfClip"><path d="M8 12h21v17a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z"/></clipPath><rect id="kfStand" x="8" y="14" width="21" height="20" fill="#6d4c2f" clip-path="url(#kfClip)"/><path d="M8 12h21v17a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z" fill="none" stroke="#dfe6e9" stroke-width="2.2"/><text x="18.5" y="27" font-size="6" fill="#dfe6e9" text-anchor="middle" font-family="Arial" font-weight="bold">KA</text></svg><span id="kfBlase"></span></div>
 </div>
 <div id="log"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="flex:1">Protokoll</b><button class="btn" id="logCopy">Kopieren</button><button class="btn" id="logClose">×</button></div><div id="logBody"></div></div>
 <div class="ov" id="detail"><div class="card">
@@ -286,6 +293,7 @@ import { insts, instMeshes, updateInstruments } from './js/instrumente.js';
 import { createWalk } from './js/begehung.js';
 import { initMessprotokoll } from './js/messprotokoll.js';
 import { simTick, sim, logA } from './js/anlage-sim.js';
+import { buildEaster } from './js/easter.js';
 const fui = initAnlageUI();
 const wks = initWerkstatt(fui);
 
@@ -449,6 +457,7 @@ function roundTank(cx, cz, r, o) {
   if (o.inlet) { const e = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 1.3, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x6d757c, metalness: .4, roughness: .5, side: THREE.DoubleSide })); e.position.y = wl - 0.2; g.add(e); }
   // Räumerbrücke
   const br = new THREE.Group(); g.add(br);
+  g.userData.br = br; g.userData.handlauf = top + 0.75 + 1.1;
   const by = top + 0.75, x0 = o.full ? -r - 0.3 : 0, x1 = r + 0.3, L = x1 - x0;
   box(br, L, 0.5, 1.4, M.steel, (x0 + x1) / 2, by - 0.5, 0);
   box(br, L, 0.06, 1.3, M.grating, (x0 + x1) / 2, by, 0);
@@ -704,10 +713,11 @@ const pwo = buildOst(scene, { box, cyl, reg, M, std }, { toast: (m) => fui.toast
 }
 
 // ------------------------------------------------------------------ NACHKLÄRUNG, RS, ABLAUF
+let NK2 = null;
 {
   const g = new THREE.Group();
   g.add(roundTank(102, -62, 16, { water: 0x36574f, rinne: true, tauch: true, inlet: true }));
-  g.add(roundTank(102, -18, 16, { water: 0x36574f, rinne: true, tauch: true, inlet: true }));
+  NK2 = roundTank(102, -18, 16, { water: 0x36574f, rinne: true, tauch: true, inlet: true }); g.add(NK2);
   reg('nk', g, { name: 'Nachklärung NK1 + NK2', kks: 'LI 401 · V-402',
     text: 'Trennung von belebtem Schlamm und gereinigtem Abwasser. Der Zulauf erfolgt zentral über das Einlaufbauwerk, das Klarwasser läuft über die Zahnschwellen in die Ablaufrinne.',
     rows: [['Bauform', '2 Rundbecken, Halbbrückenräumer, zentraler Einlauf'], ['Durchmesser', '≈ 32 m *'], ['Messung', 'LI 401 Schlammspiegel']], note: true });
@@ -870,6 +880,20 @@ const RSI = { subs: [], pick: [], low: [], roof: null, eq: null, tags: [] };
     rows: [['Eindicker', 'Rundbecken, statisch, Krählwerk, Sohle 361,00 m NN'], ['Gerätehaus', 'FFB 361,00 m NN'], ['Dickschlammpumpe', 'P6.2 Sulzer PC (ESP), FU'], ['Messung', 'FI 613 Förderstrom Dickschlamm']] });
 }
 // Faulung im Detail (Faulturm, Maschinenhaus, Gasspeicher, Gasstrecke, BHKW, Fackel) → js/faulung-szene.js
+// Kaffeetasse in der Leitwarte: jeder Klick ein Schluck
+{
+  const el = document.getElementById('kaffee'), st = document.getElementById('kfStand'), bl = document.getElementById('kfBlase');
+  let pegel = 4, blT = null;
+  const zeig = () => { const h = pegel * 4.6; st.setAttribute('y', 34 - h); st.setAttribute('height', h); el.classList.toggle('leer', pegel === 0); };
+  const blase = (t, ms = 3500) => { bl.textContent = t; bl.style.display = 'block'; clearTimeout(blT); blT = setTimeout(() => { bl.style.display = 'none'; }, ms); };
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pegel > 0) { pegel--; zeig(); if (pegel === 0) blase('LSL Kaffee ausgelöst – Nachschub anfordern'); return; }
+    blase('Nachschub angefordert … ☕', 1800); setTimeout(() => { pegel = 4; zeig(); }, 1800);
+  });
+  zeig();
+}
+const egg = buildEaster(scene, { M, std }, { nkBruecke: NK2.userData.br, nkHandlauf: NK2.userData.handlauf, nk: { x: 102, z: -18, wl: 0.75, r: 14.15 } });
 const faul = buildFaulung(scene, { box, cyl, railing, circlePts, reg, M, std }, { toast: (m) => fui.toast(m) });
 // Schlammentwässerung + Silo
 {
@@ -1097,6 +1121,11 @@ function select(id, fly, keepInterior) {
     flyTo(tgt, tgt.clone().addScaledVector(dir, id === 'bach' ? 70 : d));
   }
 }
+function zeigeInfo(c) {   // Info-Karte ohne Komponente (Möwe, Ente)
+  selected = null; for (const k in comps) comps[k].el?.classList.remove('sel'); marker.visible = false;
+  infoBody.innerHTML = `<h2>${c.name}</h2><div class="kks">${c.kks}</div><p>${c.text}</p><table>${c.rows.map(r => `<tr><td class="k">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+  info.style.display = 'block'; layout();
+}
 function deselect() { selected = null; marker.visible = false; info.style.display = 'none'; for (const k in comps) comps[k].el?.classList.remove('sel'); layout(); }
 let fly = null;
 function flyTo(target, pos, dur = 1.6) { fly = { t0: performance.now(), dur: dur * 1000, ft: controls.target.clone(), fp: camera.position.clone(), tt: target, tp: pos }; }
@@ -1130,6 +1159,7 @@ canvas.addEventListener('pointerup', e => {
   if (walk.active) return;
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const ei = !interiorOn && egg.pick(ray); if (ei) return zeigeInfo(ei);
   const h = (interiorOn && ray.intersectObjects(RSI.pick, false)[0]) || ray.intersectObjects(pickables, false)[0];
   if (h) select(h.object.userData.comp, false, interiorOn && h.object.userData.comp === 'rs'); else deselect();
 });
@@ -1178,7 +1208,7 @@ const clock = new THREE.Clock(), o3 = new THREE.Object3D(), pv = new THREE.Vecto
 let elapsed = 0;
 function tick() {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.1); elapsed += dt;
-  simTick(raw); faul.update(dt); bel.update(dt); pwt.update(dt); pwo.update(dt); bhf.update(Math.min(1, raw), walk.active ? camera.position : null);
+  simTick(raw); egg.update(dt); faul.update(dt); bel.update(dt); pwt.update(dt); pwo.update(dt); bhf.update(Math.min(1, raw), walk.active ? camera.position : null);
   if (lampe.intensity) lampe.position.copy(camera.position); updateInstruments(dt, camera, fui.detail); fui.update(dt);
   for (const a of anims) {
     if (a.type === 'rot') a.obj.rotation.y -= a.omega * dt * speed;
