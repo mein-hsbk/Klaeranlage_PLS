@@ -113,6 +113,8 @@ export function buildOst(scene, h, hooks = {}) {
         { label: 'Abhören (Stethoskop)', fn: () => toast(messung(P(), i, 'hoeren', logA)) },
         { label: 'Schwingung messen (Lagerträger)', fn: () => toast(messung(P(), i, 'schw', logA)) },
         { label: 'Lagertemperatur messen', fn: () => toast(messung(P(), i, 'temp', logA)) },
+        { label: 'Drehrichtung prüfen (Lüfterrad)', fn: () => toast(messung(P(), i, 'dreh', logA)) },
+        { label: 'Pumpengehäuse entlüften', fn: () => toast(messung(P(), i, 'entl', logA)) },
       ] });
     makeInst(`po_ps${i}`, { name: `Manometer Saugseite ${nr} (Manovakuummeter, Anschluss auf Höhe der Pumpenachse)`, tag: `PI 10${i + 1}.1`, pos: [208.65, AX + 0.3, za], rotY: ry, size: 0.2, round: true,
       info: 'Druck im Saugstutzen DN 125. Anschluss auf Höhe der Pumpenachse. Der Messumformer PT 10x.1 daneben liefert denselben Wert digital an die Pumpensteuerung.',
@@ -187,7 +189,7 @@ export function buildOst(scene, h, hooks = {}) {
     info: 'Niveausteuerung nach LI-101: P-001 Führung (ein bei Einschaltpegel, aus bei Ausschaltpegel). P-002 übernimmt, wenn P-001 nicht in AUTO ist; Spitzenlast-Zuschaltung ab 2,30 m nur bei Freigabe. Notüberlauf ab 2,80 m. Anzeige der Druckmessumformer PT saug-/druckseitig.',
     draw: (ctx, W, Hc) => {
       const pw = P();
-      lcd(ctx, W, Hc, 'Pumpensteuerung APW-02', [...stZeilen(pw), `Zulauf ca. ${f0(pw.qIn)} m³/h`], { lcdH: 0.64, fs: 0.052 });
+      lcd(ctx, W, Hc, 'Pumpensteuerung APW-02', stZeilen(pw), { lcdH: 0.64, fs: 0.052 });
       lamp(ctx, W * 0.2, Hc * 0.88, W * 0.035, '#f1c40f', pw.li > PO.LI_HOCH, 'Pegel hoch', W);
       lamp(ctx, W * 0.5, Hc * 0.88, W * 0.035, '#00b894', pw.spitze, 'Spitzenlast', W);
       lamp(ctx, W * 0.8, Hc * 0.88, W * 0.035, '#d63031', pw.qUeb > 0, 'Notüberlauf', W);
@@ -222,6 +224,7 @@ export function buildOst(scene, h, hooks = {}) {
         ['', 'Länge 400 m, Bestand Guss DN 150 (Baujahr 1979)'],
         ['', 'Saniert vorgestern: Relining PE-HD da 140 × 8,3 mm (SDR 17), d_i = 123,4 mm'],
         ['', 'Grund: Korrosion und Undichtigkeiten (Kamerabefahrung)'],
+        ['', 'Be-/Entlüftungsventil am Hochpunkt (Station 260 m): bei Inbetriebnahme geprüft'],
         ['', 'Auslauf Übergabeschacht: 20,20 m über Sohle Pumpensumpf (freier Auslauf)'],
         ['b', 'Pumpen'],
         ['', 'P-001 (neu): Auslegung Q = 80 m³/h, H = 25,0 m bei 50 Hz, Frequenzumrichter'],
@@ -232,12 +235,13 @@ export function buildOst(scene, h, hooks = {}) {
         ['', 'Pumpenachse 0,60 m unter Sohle Pumpensumpf'],
         ['', 'PI/PT 10x.1 auf Achshöhe, PI/PT 10x.2 0,50 m über Achse'],
         ['', 'LI-101: Pegel über Sohle Pumpensumpf; Notüberlauf ab 2,80 m'],
+        ['', 'Pumpensumpf mit Stauraum: Grundfläche 50 m² (gleichbleibend von 0,5 bis 2,8 m)'],
         ['b', 'Steuerung'],
         ['', 'Ein 1,60 m · Aus 0,80 m · Spitzenlast-Zuschaltung P-002: deaktiviert'],
         ['', 'Freigabe durch: Pumpenservice Rhein-Ruhr / Stadtwerke, Abt. Netze'],
       ];
       ctx.font = `${W * 0.025}px Arial`; const sk = Math.min(1, W * 0.9 / Math.max(...L.map(([, t]) => ctx.measureText(t).width)));
-      L.forEach(([st, t], k) => { ctx.font = st === 'b' ? `bold ${W * 0.027 * sk}px Arial` : `${W * 0.025 * sk}px Arial`; ctx.fillText(t, W * 0.05, Hc * (0.085 + k * 0.053)); });
+      L.forEach(([st, t], k) => { ctx.font = st === 'b' ? `bold ${W * 0.027 * sk}px Arial` : `${W * 0.025 * sk}px Arial`; ctx.fillText(t, W * 0.05, Hc * (0.085 + k * Math.min(0.053, 0.89 / L.length))); });
     } });
 
   // Pumpensumpf: Blick durch die Einstiegsluke

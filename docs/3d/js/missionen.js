@@ -298,16 +298,24 @@ const n2 = (x) => x.toFixed(2).replace('.', ',');
 const ostMess = () => sim.O.messungen;
 const ostGueltig = () => ostMess().filter((m) => m.p1 && !m.p2 && m.stat);
 const ostFreq = () => new Set(ostGueltig().map((m) => Math.round(m.f))).size;
+// Pegelkontrolle: zwei aufeinanderfolgende Notizen bei gleichem Pumpenzustand, ≥ 2 min Abstand
+const ostUhr = (t) => { const s = Math.floor(t) % 86400; return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, '0')).join(':'); };
+const ostPegelPaare = () => { const ms = ostMess(), r = []; for (let k = 1; k < ms.length; k++) { const a = ms[k - 1], b = ms[k]; if (a.p1 === b.p1 && a.p2 === b.p2 && b.t - a.t >= 120) r.push({ aus: !a.p1 && !a.p2, eine: a.p1 !== a.p2 }); } return r; };
+const ostPegel = () => { const r = ostPegelPaare(); return r.some((x) => x.aus) && r.some((x) => x.eine); };
+const ostVorOrt = () => ['abgehört', 'Schwingschnelle', 'Lagertemperatur', 'Drehrichtung geprüft', 'Pumpengehäuse entlüftet'].filter((t) => hat(new RegExp(`APW-02 P-001 ${t}`))).length;
 const ostMission = {
   id: 'ost_bernoulli', titel: 'PW Industriegebiet Ost: Förderstrom zu gering', bereich: 'PW Industriegebiet Ost · Hydraulik (Bernoulli, Anlagenkennlinie)', dauer: '45–60 min', stufe: 3,
   faul: 'S0', bel: 'B0', ost: 'stoer', start: 'ost', tab: 'ost', vorlauf: 4, speed: 5,
-  auftrag: 'Die Leitwarte meldet: „Förderstrom der Pumpstation Industriegebiet Ost zu gering – Rückstau im Zulaufkanal steigt.“ Vor zwei Tagen wurde die ältere Pumpe P-001 gegen ein neues, energieeffizienteres Modell mit Frequenzumrichter getauscht; P-002 ist noch die alte Pumpe. Prüfe vor Ort, was los ist. Nimm mit dem Frequenzumrichter von P-001 eine Messreihe auf (mindestens fünf Betriebspunkte bei verschiedenen Frequenzen, jeweils über „Messwerte notieren“), aus der du die Anlagenkennlinie bestimmen kannst. Vermeide einen Abschlag über den Notüberlauf, hinterlasse das Pumpwerk im Automatikbetrieb und gib eine Meldung an die Schichtleitung ab.',
+  auftrag: 'Die Leitwarte meldet: „Förderstrom der Pumpstation Industriegebiet Ost zu gering – Rückstau im Zulaufkanal steigt.“ Vor zwei Tagen wurde die ältere Pumpe P-001 gegen ein neues, energieeffizienteres Modell mit Frequenzumrichter getauscht; P-002 ist noch die alte Pumpe. Prüfe vor Ort, was los ist, und überprüfe dabei eure Vermutungen zur Ursache – an der Pumpe selbst, mit einer Gegenprobe durch die Bestandspumpe P-002 und mit einer Kontrolle des Förderstroms über die Pegeländerung im Pumpensumpf (Pumpen kurz aus, Pegel zweimal notieren). Nimm mit dem Frequenzumrichter von P-001 eine Messreihe auf (mindestens fünf Betriebspunkte bei verschiedenen Frequenzen, jeweils über „Messwerte notieren“), aus der du die Anlagenkennlinie bestimmen kannst. Vermeide einen Abschlag über den Notüberlauf, hinterlasse das Pumpwerk im Automatikbetrieb und gib eine Meldung an die Schichtleitung ab.',
   checks: () => { const O = sim.O, [a, b] = O.p; return [
     ['Betriebspunkt vor Ort erfasst (FI-101 und Drücke an P-001)', () => (hat(/angesehen: FI-101/) || hat(/angesehen: APW-02 Steuerung/)) && ((hat(/angesehen: PI 101\.1/) && hat(/angesehen: PI 101\.2/)) || hat(/angesehen: APW-02 Steuerung/)), 'Förderstrom und Förderhöhe (aus Saug- und Druckseite) ergeben den tatsächlichen Betriebspunkt, der mit der Auslegung (80 m³/h bei 25 m) verglichen wird.'],
     ['Anlagendaten bzw. Typenschild der neuen Pumpe angesehen', () => hat(/angesehen: Doku APW-02/) || hat(/angesehen: P-001 \(Kreiselpumpe P-001 \(neue/), 'Auslegungspunkt der Pumpe und Daten der sanierten Druckleitung sind die Grundlage der Analyse.'],
+    ['P-001 vor Ort geprüft (mindestens zwei von: Abhören, Schwingung, Lagertemperatur, Drehrichtung, Entlüften)', () => ostVorOrt() >= 2, 'Mechanische Ursachen (Laufrad, Lager, falsche Drehrichtung, Luft im Gehäuse) lassen sich vor Ort schnell ausschließen.'],
     ['Stellung von Saug- und Druckschieber P-001 geprüft', () => hat(/angesehen: V-101\.1/) && hat(/angesehen: V-101\.2/), 'Einfache betriebliche Ursachen (gedrosselter Schieber nach dem Umbau) zuerst ausschließen.'],
     ['Messreihe: mindestens 5 Messpunkte bei verschiedenen Frequenzen', () => ostFreq() >= 5, 'Bei abgesenkter Drehzahl verschiebt sich die Pumpenkennlinie, die Anlagenkennlinie bleibt – die Messpunkte liegen auf der Anlagenkennlinie.'],
     ['Messpunkte nur mit P-001 in Betrieb aufgenommen', () => ostMess().some((m) => m.p1) && ostMess().filter((m) => m.p1).every((m) => !m.p2), 'FI-101 misst den Förderstrom beider Pumpen zusammen; laufen beide, gehören Q und die Drücke von P-001 nicht zusammen.'],
+    ['Gegenprobe: Betriebspunkt der Bestandspumpe P-002 allein notiert', () => ostMess().some((m) => m.p2 && !m.p1 && m.stat), 'Liefert auch die bewährte alte Pumpe an der sanierten Leitung deutlich weniger als früher, liegt die Ursache nicht an der neuen Pumpe.'],
+    ['Förderstrom über die Pegeländerung kontrolliert (Pumpen aus und eine Pumpe in Betrieb, je zwei Notizen ≥ 2 min Abstand)', ostPegel, 'Bei stehenden Pumpen gilt Q_Zulauf = A · Δh/Δt, bei laufender Pumpe Q_Pumpe = Q_Zulauf − A · Δh/Δt (A = 50 m²) – unabhängige Kontrolle der Anzeige FI-101.'],
     ['Messpunkt bei 50 Hz (Normalbetrieb) enthalten', () => ostGueltig().some((m) => m.f > 49.5), 'Der Betriebspunkt im Normalbetrieb ist der Vergleichswert zum Auslegungspunkt.'],
     ['Unterer Bereich gemessen (Frequenz unter 43 Hz)', () => ostGueltig().some((m) => m.f < 43), 'Nahe der Nullförderung nähert sich die Anlagenkennlinie H_geo; unter ≈ 39 Hz fördert P-001 nicht mehr.'],
     ['Sofortmaßnahme: P-002 zusätzlich in Betrieb genommen', () => O.spitze || hat(/APW-02 P-002 Wahlschalter AUTO → HAND/), 'Zusätzliche Förderung über die alte Pumpe stabilisiert den Pegel (Spitzenlast-Zuschaltung freigeben oder Parallelbetrieb).'],
@@ -316,8 +324,8 @@ const ostMission = {
     ['Meldung an die Schichtleitung abgegeben', meldung, 'Befund (Betriebspunkt statt Auslegungspunkt), Ursache (steilere Anlagenkennlinie nach Relining), Sofortmaßnahme und Empfehlung.'],
   ]; },
   tabellen: () => [{ titel: 'Notierte Messwerte APW-02', sub: 'Werte, wie sie beim Notieren an FU, FI-101 und Pumpensteuerung abgelesen wurden.',
-    kopf: ['Nr.', 'Uhrzeit', 'f P-001 [Hz]', 'FI-101 [m³/h]', 'PT 101.1 [bar]', 'PT 101.2 [bar]', 'LI-101 [m]', 'in Betrieb'],
-    zeilen: ostMess().map((m) => [String(m.nr), fmtZeit(m.t), m.p1 ? m.f.toFixed(1).replace('.', ',') : '–', String(Math.round(m.q)), n2(m.ps), n2(m.pd), n2(m.li), [m.p1 ? 'P-001' : '', m.p2 ? 'P-002' : ''].filter(Boolean).join(' + ') || '–']),
+    kopf: ['Nr.', 'Uhrzeit', 'f P-001 [Hz]', 'FI-101 [m³/h]', 'p_s [bar]', 'p_d [bar]', 'LI-101 [m]', 'in Betrieb'],
+    zeilen: ostMess().map((m) => [String(m.nr), ostUhr(m.t), m.p1 ? m.f.toFixed(1).replace('.', ',') : '–', String(Math.round(m.q)), n2(m.ps), n2(m.pd), n2(m.li), [m.p1 ? 'P-001' : '', m.p2 ? 'P-002' : ''].filter(Boolean).join(' + ') || '–']),
     breiten: [10, 18, 24, 24, 24, 24, 20, 34] }],
   werte: () => { const O = sim.O, z = (x) => !x.rep ? 'Rep.-Sch. 0' : `${x.run ? 'Betrieb' : 'bereit'}, ${({ hand: 'HAND', '0': '0', auto: 'AUTO' })[x.wahl]}`; return [['Pegel LI-101', n2(O.li), 'm'], ['Förderstrom FI-101', f0(O.q), 'm³/h'], ['P-001', `${z(O.p[0])}${O.p[0].fuOrt ? ', FU ORT' : ''}`, ''], ['P-002', z(O.p[1]), ''], ['Spitzenlast-Zuschaltung', O.spitze ? 'frei' : 'gesperrt', ''], ['Notüberlauf seit Start', f0(O.vUeb), 'm³']]; },
   charts: [CH.ostLi, CH.ostQ, CH.ostF],
@@ -327,7 +335,7 @@ const ostMission = {
     h.push(`Messpunkte notiert: ${ms.length} (verschiedene Frequenzen, nur P-001, eingeschwungen: ${ostFreq()}).`);
     if (ms.some((m) => m.p1 && m.p2)) h.push('Mindestens ein Messpunkt wurde notiert, während beide Pumpen liefen – Förderstrom und Drücke von P-001 passen dann nicht zusammen.');
     if (ms.some((m) => m.p1 && !m.stat)) h.push('Mindestens ein Messpunkt wurde notiert, bevor die Frequenz eingeschwungen war.');
-    if (ms.some((m) => !m.p1)) h.push('Es wurden Werte notiert, während P-001 stand.');
+    if (ms.some((m) => !m.p1 && !m.p2) && !ostPegelPaare().some((x) => x.aus)) h.push('Es wurden Werte bei stehenden Pumpen notiert, aber nicht zweimal im Abstand von mindestens 2 min – daraus lässt sich der Zulauf nicht bestimmen.');
     if (hat(/P-001 läuft länger ohne Förderstrom/)) h.push('P-001 lief längere Zeit ohne Förderstrom (Frequenz zu niedrig) – die Pumpe erwärmt sich, Messpunkt nur kurz anfahren.');
     if (O.p[0].fuOrt) h.push('Der FU von P-001 steht noch auf Sollwertquelle ORT.');
     if (O.p.some((x) => x.wahl !== 'auto')) h.push('Eine Pumpe steht nicht in AUTO.');
