@@ -186,15 +186,19 @@ export const anzeige = (pw) => {
   const [a, b] = pw.p;
   return { li: pw.li, q: pw.q, f1: a.f, ps1: a.ps, pd1: a.pd, ps2: b.ps, pd2: b.pd, i1: a.amp, i2: b.amp };
 };
-// Messwerte notieren (Notizblock): alles, was vor Ort ablesbar ist
+// Messwerte notieren (Notizblock): alles, was vor Ort ablesbar ist. Drücke der laufenden Pumpe (P-001 bevorzugt).
+const uhr = (t) => { const s = Math.floor(t) % 86400; return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 export function notieren(pw, log) {
   const a = pw.p[0], b = pw.p[1], laufen = pw.p.filter((x) => x.run && x.q > 0.5).map((x) => x.nr);
-  const stat = Math.abs(a.f - (a.run ? (a.fuOrt ? a.fSoll : 50) : 0)) < 0.3;
-  const m = { nr: pw.messungen.length + 1, t: pw.t, f: a.run ? a.f : 0, q: pw.q, ps: a.ps, pd: a.pd, li: pw.li, p1: a.run, p2: b.run, stat,
-    hp: a.h, hman: pw.hman, i: a.amp };
+  const x = a.run || !b.run ? a : b, idx = x === a ? 1 : 2;
+  const fz = (y) => (y.run ? (PUMPEN[y.k].fu && y.fuOrt ? y.fSoll : 50) : 0);
+  const stat = pw.p.every((y) => Math.abs(y.f - fz(y)) < 0.3);
+  const m = { nr: pw.messungen.length + 1, t: pw.t, f: a.run ? a.f : 0, q: pw.q, ps: x.ps, pd: x.pd, pi: idx, li: pw.li, p1: a.run, p2: b.run, stat,
+    hp: x.h, hman: pw.hman, i: x.amp };
   pw.messungen.push(m);
-  log(`APW-02 Messwerte notiert (Nr. ${m.nr}): P-001 ${a.run ? `${n1(m.f)} Hz` : 'aus'}, P-002 ${b.run ? 'Betrieb' : 'aus'}, FI-101 ${Math.round(m.q)} m³/h, PI 101.1 ${n2(m.ps)} bar, PI 101.2 ${n2(m.pd)} bar, LI-101 ${n2(m.li)} m`, 'messung');
-  return `Notiert (Nr. ${m.nr}): ${a.run ? `${n1(m.f)} Hz` : 'P-001 aus'} · ${Math.round(m.q)} m³/h · p_s ${n2(m.ps)} bar · p_d ${n2(m.pd)} bar · Pegel ${n2(m.li)} m${laufen.length > 1 ? ' – Achtung: zwei Pumpen in Betrieb' : ''}${!stat ? ' – Achtung: Frequenz noch nicht eingeschwungen' : ''}`;
+  log(`APW-02 Messwerte notiert (Nr. ${m.nr}, ${uhr(m.t)}): P-001 ${a.run ? `${n1(m.f)} Hz` : 'aus'}, P-002 ${b.run ? 'Betrieb' : 'aus'}, FI-101 ${Math.round(m.q)} m³/h, PI 10${idx}.1 ${n2(m.ps)} bar, PI 10${idx}.2 ${n2(m.pd)} bar, LI-101 ${n2(m.li)} m`, 'messung');
+  const pumpe = a.run ? `P-001 ${n1(m.f)} Hz` : b.run ? 'P-002 in Betrieb' : 'beide Pumpen aus';
+  return `Notiert (Nr. ${m.nr}, ${uhr(m.t)} Uhr): ${pumpe} · ${Math.round(m.q)} m³/h · p_s ${n2(m.ps)} bar · p_d ${n2(m.pd)} bar (PI 10${idx}.x) · Pegel ${n2(m.li)} m${laufen.length > 1 ? ' – Achtung: zwei Pumpen in Betrieb' : ''}${!stat ? ' – Achtung: Drehzahl noch nicht eingeschwungen' : ''}`;
 }
 // Förderhöhe aus Messwerten (Bernoulli zwischen Saug- und Druckstutzen) – für die Musterlösung
 export function hAusMessung(m) {
@@ -208,5 +212,14 @@ export function messung(pw, i, art, log) {
     log(`APW-02 ${x.nr} abgehört: ${t}`, 'messung'); return t;
   }
   if (art === 'schw') { if (!x.run) return 'Schwingungsmessung nur bei laufender Pumpe sinnvoll.'; const v = x.v * (0.95 + 0.1 * Math.random()); log(`APW-02 ${x.nr} Schwingschnelle: ${n1(v)} mm/s`, 'messung'); return `${n1(v)} mm/s – ${v < 2.8 ? 'gut' : v < 4.5 ? 'noch zulässig' : 'unzulässig hoch'} (Richtwerte DIN ISO 10816-3)`; }
+  if (art === 'dreh') {
+    if (!x.run || x.f < 5) return 'Die Drehrichtung ist nur bei laufendem Motor zu erkennen – Pumpe kurz einschalten (z. B. Wahlschalter HAND).';
+    log(`APW-02 ${x.nr} Drehrichtung geprüft: Lüfterrad dreht in Pfeilrichtung`, 'messung');
+    return 'Drehrichtung korrekt: Das Lüfterrad des Motors dreht in Richtung des Pfeils auf der Lüfterhaube.';
+  }
+  if (art === 'entl') {
+    log(`APW-02 ${x.nr} Pumpengehäuse entlüftet: keine Luft`, 'messung');
+    return `Entlüftungsschraube am Pumpengehäuse kurz geöffnet: Abwasser tritt ${x.run ? 'unter Druck' : 'sofort'} blasenfrei aus – keine Luft im Pumpengehäuse. Schraube wieder geschlossen.`;
+  }
   if (art === 'temp') { const v = x.tl + (Math.random() - 0.5); log(`APW-02 ${x.nr} Lagertemperatur: ${n1(v)} °C`, 'messung'); return `Lagerträger: ${n1(v)} °C`; }
 }
