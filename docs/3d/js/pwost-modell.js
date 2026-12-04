@@ -3,7 +3,8 @@
 // Frequenzumrichter). Gleichzeitig wurde die schadhafte Druckleitung DN 150 (GGG, 1979) durch Relining
 // mit einem PE-HD-Rohr da 140 × 8,3 (SDR 17, d_i = 123,4 mm) saniert. Die neue Pumpe wurde für die alte
 // Anlagenkennlinie ausgelegt (80 m³/h bei 25 m, gealterte GGG-Leitung) – mit dem kleineren Querschnitt stellt sich ein
-// kleinerer Förderstrom ein (≈ 70 m³/h). P-002 ist die alte Pumpe (Festdrehzahl) und dient als Reserve.
+// kleinerer Förderstrom ein (≈ 70 m³/h). P-002 ist die alte, etwas stärkere Pumpe (Festdrehzahl, Reserve):
+// alte Leitung ≈ 90, neue Leitung ≈ 80 m³/h – auch sie fördert nach dem Relining deutlich weniger als früher.
 // Hydraulik: Rohrreibung nach Colebrook (alte GGG-Leitung inkrustiert k = 0,5 mm, PE-HD k = 0,01 mm,
 // ν = 1,0·10⁻⁶ m²/s), dazu Einzelverluste im Pumpwerk. Parallelbetrieb über gemeinsame Druckleitung.
 // Zeitbasis: Sekunden Simulationszeit.
@@ -29,8 +30,8 @@ const G = 9.81, BAR = 0.0981;                                  // 1 m Wassersäu
 export const PUMPEN = [
   { nr: 'P-001', name: 'neue Pumpe', baujahr: 2026, H: (q) => 30 + 0.0125 * q - 0.0009375 * q * q, qMax: 155, etaMax: 0.74, qOpt: 82,
     motor: 7.5, n: 1460, fu: true, schild: ['Q 80 m³/h', 'H 25,0 m', 'n 1460 1/min', 'P 7,5 kW · IE4'] },
-  { nr: 'P-002', name: 'alte Pumpe', baujahr: 1994, H: (q) => 32 - 0.0625 * q - 0.0003125 * q * q, qMax: 220, etaMax: 0.63, qOpt: 96,
-    motor: 11, n: 1450, fu: false, schild: ['Q 95 m³/h', 'H 23,5 m', 'n 1450 1/min', 'P 11 kW'] },
+  { nr: 'P-002', name: 'alte Pumpe', baujahr: 1994, H: (q) => 36 - 0.0567 * q - 0.0004 * q * q, qMax: 240, etaMax: 0.63, qOpt: 96,
+    motor: 11, n: 1450, fu: false, schild: ['Q 95 m³/h', 'H 27,0 m', 'n 1450 1/min', 'P 11 kW'] },
 ];
 // Pumpenkennlinie bei Frequenz f (Affinitätsgesetze)
 const hPumpe = (k, q, f) => { const r = f / 50; if (r <= 0.05) return 0; return r * r * PUMPEN[k].H(q / r); };
