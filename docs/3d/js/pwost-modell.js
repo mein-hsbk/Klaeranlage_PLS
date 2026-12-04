@@ -2,10 +2,10 @@
 // Vorgeschichte: Vor zwei Tagen wurde P-001 gegen eine neue, energieeffizientere Pumpe getauscht (mit
 // Frequenzumrichter). Gleichzeitig wurde die schadhafte Druckleitung DN 150 (GGG, 1979) durch Relining
 // mit einem PE-HD-Rohr da 140 × 8,3 (SDR 17, d_i = 123,4 mm) saniert. Die neue Pumpe wurde für die alte
-// Anlagenkennlinie ausgelegt (80 m³/h bei 25 m, gealterte GGG-Leitung) – mit dem kleineren Querschnitt stellt sich ein
-// kleinerer Förderstrom ein (≈ 70 m³/h). P-002 ist die alte, etwas stärkere Pumpe (Festdrehzahl, Reserve):
-// alte Leitung ≈ 90, neue Leitung ≈ 80 m³/h – auch sie fördert nach dem Relining deutlich weniger als früher.
-// Hydraulik: Rohrreibung nach Colebrook (alte GGG-Leitung inkrustiert k = 0,5 mm, PE-HD k = 0,01 mm,
+// Anlagenkennlinie ausgelegt (80 m³/h bei 22 m, wie im Arbeitsblatt) – mit dem kleineren Querschnitt stellt sich ein
+// deutlich kleinerer Förderstrom ein (AB ≈ 63, Simulation ≈ 60 m³/h). P-002 ist die alte, stärkere Pumpe (Festdrehzahl,
+// Reserve): alte Leitung ≈ 90, neue Leitung ≈ 70 m³/h – auch sie fördert nach dem Relining deutlich weniger als früher.
+// Hydraulik: Rohrreibung nach Colebrook (Bestandsleitung k = 0,05 mm wie KSB-Diagramm im AB, PE-HD k = 0,01 mm,
 // ν = 1,0·10⁻⁶ m²/s), dazu Einzelverluste im Pumpwerk. Parallelbetrieb über gemeinsame Druckleitung.
 // Zeitbasis: Sekunden Simulationszeit.
 
@@ -13,10 +13,10 @@ export const PO = {
   A_SUMPF: 50,                      // Pumpensumpf + Stauraum im Zulaufkanal [m²]
   LI_EIN: 1.6, LI_AUS: 0.8, LI_SPITZE: 2.3, LI_HOCH: 2.2, LI_UEB: 2.8, Z_ACHSE: 0.6,
   Z_AUSLAUF: 20.2,                  // Auslauf Übergabeschacht KA über Sumpfsohle → H_geo = 18,0 m bei Pegel 2,20 m (Rückstau)
-  L: 400, D_ALT: 0.150, D_NEU: 0.1234, K_ALT: 0.5e-3, K_PE: 0.01e-3, NU: 1.0e-6,   // k: GGG 1979 inkrustiert / PE-HD neu
+  L: 400, D_ALT: 0.150, D_NEU: 0.1234, K_ALT: 0.05e-3, K_PE: 0.01e-3, NU: 1.0e-6,   // k: Bestand wie AB-Diagramm / PE-HD neu
   DZ_MANO: 0.50,                    // Höhendifferenz der Manometeranschlüsse (druckseitig höher)
   D_SAUG: 0.125, D_DRUCK: 0.100,    // Stutzen-Nennweiten der Pumpen (Saug DN 125 / Druck DN 100)
-  KB: 1.25e-4,                      // Einzelverluste je Pumpenstrang (Einlauf, Krümmer, RSK, Schieber) [m/(m³/h)²]
+  KB: 6.0e-5,                       // Einzelverluste je Pumpenstrang (Einlauf, Krümmer, RSK, Schieber) [m/(m³/h)²]
   KS: 2.0e-5,                       // davon saugseitig
   KE: 1.6e-5,                       // Auslauf / Formstücke Übergabeschacht
   CV: 8e-5,                         // Drosselbeiwert Druckschieber (ganz offen ≈ 0)
@@ -28,10 +28,10 @@ const G = 9.81, BAR = 0.0981;                                  // 1 m Wassersäu
 
 // Pumpenkennlinien bei Nenndrehzahl (identisch mit dem Arbeitsblatt): H in m, Q in m³/h
 export const PUMPEN = [
-  { nr: 'P-001', name: 'neue Pumpe', baujahr: 2026, H: (q) => 30 + 0.0125 * q - 0.0009375 * q * q, qMax: 155, etaMax: 0.74, qOpt: 82,
-    motor: 7.5, n: 1460, fu: true, schild: ['Q 80 m³/h', 'H 25,0 m', 'n 1460 1/min', 'P 7,5 kW · IE4'] },
-  { nr: 'P-002', name: 'alte Pumpe', baujahr: 1994, H: (q) => 36 - 0.0567 * q - 0.0004 * q * q, qMax: 240, etaMax: 0.63, qOpt: 96,
-    motor: 11, n: 1450, fu: false, schild: ['Q 95 m³/h', 'H 27,0 m', 'n 1450 1/min', 'P 11 kW'] },
+  { nr: 'P-001', name: 'neue Pumpe', baujahr: 2026, H: (q) => 27 + 0.0125 * q - 0.0009375 * q * q, qMax: 155, etaMax: 0.74, qOpt: 82,
+    motor: 7.5, n: 1460, fu: true, schild: ['Q 80 m³/h', 'H 22,0 m', 'n 1460 1/min', 'P 7,5 kW · IE4'] },
+  { nr: 'P-002', name: 'alte Pumpe', baujahr: 1994, H: (q) => 32 - 0.0625 * q - 0.0003125 * q * q, qMax: 220, etaMax: 0.63, qOpt: 96,
+    motor: 11, n: 1450, fu: false, schild: ['Q 95 m³/h', 'H 23,5 m', 'n 1450 1/min', 'P 11 kW'] },
 ];
 // Pumpenkennlinie bei Frequenz f (Affinitätsgesetze)
 const hPumpe = (k, q, f) => { const r = f / 50; if (r <= 0.05) return 0; return r * r * PUMPEN[k].H(q / r); };
