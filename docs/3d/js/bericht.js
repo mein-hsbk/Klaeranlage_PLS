@@ -25,6 +25,7 @@ export function sammleBericht(m, ctx) {
     hinweise: m.hinweise ? m.hinweise(ereignisse) : [], ereignisse, alarme, tabellen: m.tabellen ? m.tabellen() : [],
     meldungen: ereignisse.filter((e) => e.art === 'meldung').map((e) => e.text.replace(/^MELDUNG an Schichtleitung: /, '')),
     szenario: m.szenario ? m.szenario() : '',
+    hilfe: ctx.hilfeText || '',
   };
 }
 function lastS() { const S = sim.S; return { lvl: S.V / 6, q: S.qProd, pel: S.pel, T: S.T_ft, ch4: S.ch4, f: S.fackel ? 1 : 0 }; }
@@ -102,7 +103,8 @@ export function renderBericht(el, r) {
     <h3>Zeitstrahl der Handlungen</h3>
     ${r.ereignisse.length ? `<table class="rpT"><tr><th>Nr.</th><th>Echtzeit</th><th>Anlage</th><th>Handlung</th></tr>${r.ereignisse.map((e) => `<tr><td class="n">${e.nr}</td><td class="n">${e.real}</td><td class="n">${e.sim}</td><td>${esc(e.text)}</td></tr>`).join('')}</table>` : '<p class="sub">Keine Handlungen protokolliert.</p>'}
     ${r.alarme.length ? `<details><summary>Meldungen der Leitwarte (${r.alarme.length})</summary><table class="rpT">${r.alarme.map((e) => `<tr><td class="n">${e.sim}</td><td>${esc(e.text)}</td></tr>`).join('')}</table></details>` : ''}
-    ${r.szenario ? `<p class="szen"><b>Gezogenes Szenario:</b> ${esc(r.szenario)}</p>` : ''}`;
+    ${r.szenario ? `<p class="szen"><b>Gezogenes Szenario:</b> ${esc(r.szenario)}</p>` : ''}
+    ${r.hilfe ? `<p class="szen"><b>Hilfe genutzt:</b> ${esc(r.hilfe)}</p>` : ''}`;
   for (const cv of el.querySelectorAll('.rpC')) {
     const c = r.charts[+cv.dataset.i], w = cv.clientWidth || 640;
     cv.width = Math.round(w * devicePixelRatio); cv.height = Math.round(w * 0.36 * devicePixelRatio);
@@ -191,6 +193,7 @@ export async function berichtAlsPDF(r) {
   if (r.meldungen.length) { h2('Meldung an die Schichtleitung'); for (const m of r.meldungen) text(m, { size: 10 }); }
   if (r.alarme.length) { h2('Meldungen der Leitwarte'); tabelle(['Anlage', 'Meldung'], r.alarme.map((e) => [e.sim, e.text]), [24, CW - 24]); }
   if (r.szenario) { h2('Gezogenes Szenario'); text(r.szenario, { size: 9.6 }); }
+  if (r.hilfe) { h2('Hilfe genutzt'); text(r.hilfe, { size: 9.6 }); }
 
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {

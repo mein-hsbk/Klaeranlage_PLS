@@ -4,6 +4,7 @@ import { sim, startSzenario, logText, logA } from './anlage-sim.js';
 import { P, fmtZeit } from './faulung-modell.js';
 import { f0, f1 } from './instrumente.js';
 import { sammleBericht, renderBericht, berichtAlsPDF } from './bericht.js';
+import { initHilfe } from './hilfe.js';
 import { KARTEN, VOR_ORT_BEHEBBAR, TEILE, SCHADTEIL, wsRepariert, PEGEL_KARTE, LI, lmBehoben } from './pumpwerk-modell.js';
 import { hAusMessung, hvLeitung } from './pwost-modell.js';
 
@@ -482,7 +483,7 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
     startSzenario({ faul: m.faul, bel: m.bel, pw: m.pw || null, pwOpt: m.pwOpt || {}, ost: m.ost || null, speed: m.speed || +$('spSel').value, titel: `Mission „${m.titel}“${exam ? ' (Prüfungsmodus)' : ''}` });
     if (m.onStart) m.onStart();
     ui.diagnose = !!(m.pw || m.diag); document.body.classList.toggle('mis-pegel', m.id === 'pegel');
-    aktiv = m; ctx = { t0: performance.now(), tSim0: sim.S.t, exam, werteStart: m.werte ? m.werte() : [] };
+    hilfe.setBeendet(false); bericht = null; aktiv = m; ctx = { t0: performance.now(), tSim0: sim.S.t, exam, werteStart: m.werte ? m.werte() : [] };
     $('mis').style.display = 'none';
     $('briefT').textContent = m.titel; $('briefM').textContent = `${m.bereich} · ${m.dauer}`; $('briefA').textContent = m.auftragStart || m.auftrag;
     $('brief').style.display = 'flex'; $('misBar').style.display = 'flex'; document.body.classList.add('mission'); $('misName').textContent = m.titel;
@@ -490,14 +491,16 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
   $('briefGo').onclick = () => { $('brief').style.display = 'none'; walk.enter(aktiv ? aktiv.start : 'leitwarte'); if (aktiv) { if (aktiv.tab) ui.showPLS(aktiv.tab); if (aktiv.werkstattStart && !ctx.wsGeoeffnet) { ctx.wsGeoeffnet = true; wks.open(); } } };
   $('bAuftrag').onclick = () => { $('brief').style.display = 'flex'; };
 
+  const hilfe = initHilfe({ ui, logA, mission: () => aktiv, kontext: () => ctx });
   $('bEnde').onclick = () => {
     if (!aktiv) return;
-    if (!ctx.beendet) { logA(`Mission „${aktiv.titel}“ beendet`, 'sys'); ctx.beendet = true; }
-    bericht = sammleBericht(aktiv, ctx);
-    $('auswT').textContent = aktiv.titel;
-    $('ausw').style.display = 'flex';
-    renderBericht($('auswBody'), bericht);
+    if (ctx.beendet && bericht) { zeigeBericht(); return; }
+    hilfe.frageEnde(() => {
+      logA(`Mission „${aktiv.titel}“ beendet`, 'sys'); ctx.beendet = true; ctx.hilfeText = hilfe.nutzung();
+      bericht = sammleBericht(aktiv, ctx); hilfe.setBeendet(true); zeigeBericht();
+    });
   };
+  function zeigeBericht() { $('auswT').textContent = aktiv.titel; $('ausw').style.display = 'flex'; renderBericht($('auswBody'), bericht); }
   $('auswPDF').onclick = async () => {
     if (!bericht) return;
     bericht.name = $('auswName').value.trim();
@@ -511,6 +514,6 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
     try { await navigator.clipboard.writeText(txt); ui.toast('Bericht und Protokoll kopiert.'); } catch { ui.toast('Kopieren nicht möglich.'); }
   };
   $('auswClose').onclick = () => { $('ausw').style.display = 'none'; };
-  $('auswNeu').onclick = () => { $('ausw').style.display = 'none'; aktiv = null; ui.diagnose = null; ctx = null; $('misBar').style.display = 'none'; document.body.classList.remove('mission'); setExam(false); ui.erklaer = true; open(); };
+  $('auswNeu').onclick = () => { $('ausw').style.display = 'none'; hilfe.setBeendet(false); bericht = null; aktiv = null; ui.diagnose = null; ctx = null; $('misBar').style.display = 'none'; document.body.classList.remove('mission'); setExam(false); ui.erklaer = true; open(); };
   setInterval(() => { if (aktiv) { const s = Math.floor((performance.now() - ctx.t0) / 1000); $('misTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; } }, 1000);
 }
