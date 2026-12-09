@@ -1,0 +1,32 @@
+/* Gestaltung im Stil des Prozessleitsystems (übernommen aus klaeranlage_pls.py) */
+
+    :root {
+        --bg:#1a1a2e; --panel:#16213e; --border:#0f3460;
+        --accent:#e94560; --ok:#00b894; --warn:#fdcb6e;
+        --danger:#e17055; --txt:#dfe6e9; --val:#74b9ff;
+    }
+    .pls { background:var(--bg); color:var(--txt); padding:12px; border-radius:8px; font-family:'Consolas','Courier New',monospace; }
+    .pls-hdr { background:linear-gradient(90deg,var(--panel),var(--border)); padding:10px 20px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border:1px solid var(--border); }
+    .pls-hdr h2 { margin:0; color:#74b9ff; font-size:1.3em; }
+    .pls-st { display:flex; gap:15px; align-items:center; font-size:0.85em; }
+    .pls-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .pls-c { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:12px; margin-bottom:10px; }
+    .pls-c h3 { margin:0 0 8px 0; color:#74b9ff; font-size:1em; border-bottom:1px solid var(--border); padding-bottom:6px; }
+    .pls-tbl { width:100%; border-collapse:separate; border-spacing:12px 2px; }
+    .pls-tbl td { padding:5px 14px !important; font-size:0.9em; white-space:nowrap; }
+    .pls-tbl td:first-child { color:#b2bec3; padding-right:24px !important; }
+    .pls-tbl td:last-child { text-align:right; font-weight:bold; padding-left:24px !important; }
+    .pls-overview-tbl { width:100%; border-collapse:separate; border-spacing:14px 2px; font-size:0.88em; color:#ffffff; background:#16213e; border-radius:4px; }
+    .pls-overview-tbl th { text-align:left; padding:8px 16px !important; color:#74b9ff; border-bottom:2px solid #0f3460; background:#0f1a30; white-space:nowrap; }
+    .pls-overview-tbl td { padding:6px 16px !important; border-bottom:1px solid #0f3460; white-space:nowrap; }
+    .pls-overview-tbl tr:hover { background:#1e2d4d; }
+    .c-v { color:var(--val); } .c-ok { color:var(--ok); } .c-w { color:var(--warn); } .c-d { color:var(--danger); }
+    .pls-g2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .pls-g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+    .pls-bar { height:16px; border-radius:3px; background:#2d3436; overflow:hidden; margin:4px 0; }
+    .pls-bar-f { height:100%; border-radius:3px; transition:width 0.5s; }
+    .pls-alarm { background:rgba(233,69,96,0.15); border:1px solid var(--accent); border-radius:4px; padding:6px 10px; margin:4px 0; font-size:0.85em; }
+    .pls-sep { border-top:1px solid var(--border); margin:8px 0; padding-top:8px; }
+    .pls-time-display { background:#0a0a1a; border:2px solid #74b9ff; border-radius:6px; padding:8px 16px; display:inline-block; font-size:1.1em; color:#74b9ff; margin:4px 0; }
+    
