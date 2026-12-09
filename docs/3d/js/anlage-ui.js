@@ -1,5 +1,5 @@
 // Oberfläche der Anlagensimulation: Leitwarte (Faulung/Gas, Belüftung mit Reglerbedienung),
-// Instrument-Detailansicht, Protokoll, Meldung an die Schichtleitung, Hinweise (Toast).
+// Instrument-Detailansicht, Protokoll, Meldung an die auftraggebende Person, Hinweise (Toast).
 import { P, fmtZeit } from './faulung-modell.js';
 import { PB, STR, MODI } from './belueftung-modell.js';
 import { PP, KARTEN, PEGEL_KARTE } from './pumpwerk-modell.js';
@@ -213,6 +213,7 @@ export function initAnlageUI() {
     const k = ui.diagnose && (KARTEN[sim.P.karte] || (sim.P.karte === 'LM' && PEGEL_KARTE)), sel = $('meldDiag');
     $('meldDiagW').style.display = k ? '' : 'none';
     if (k) sel.innerHTML = '<option value="">– Ursache auswählen –</option>' + Object.entries(k.ursachen).map(([v, t]) => `<option value="${v}">${t}</option>`).join('') + '<option value="unklar">Ursache nicht eindeutig feststellbar</option>';
+    $('meldH').textContent = `Meldung an ${ui.empfaenger ? ui.empfaenger.name : 'die Schichtleitung'}`;
     $('meld').style.display = 'flex'; $('meldText').focus();
   };
   $('meldCancel').onclick = () => { $('meld').style.display = 'none'; };
@@ -220,7 +221,7 @@ export function initAnlageUI() {
     const t = $('meldText').value.trim(), k = ui.diagnose && (KARTEN[sim.P.karte] || (sim.P.karte === 'LM' && PEGEL_KARTE)), d = k ? $('meldDiag').value : '';
     if (k && !d) return ui.toast('Bitte die festgestellte Ursache auswählen.');
     if (d) { sim.diagnose = d; logA(`DIAGNOSE: ${d === 'unklar' ? 'Ursache nicht eindeutig feststellbar' : k.ursachen[d]}`, 'meldung'); }
-    if (t) logA(`MELDUNG an Schichtleitung: ${t}`, 'meldung');
+    if (t) logA(`MELDUNG an ${ui.empfaenger ? ui.empfaenger.name : 'Schichtleitung'}: ${t}`, 'meldung');
     if (t || d) ui.toast('Meldung protokolliert.');
     $('meldText').value = ''; $('meld').style.display = 'none';
   };

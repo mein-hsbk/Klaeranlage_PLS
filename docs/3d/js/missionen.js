@@ -12,6 +12,11 @@ const $ = (id) => document.getElementById(id);
 const hat = (re) => sim.log.some((l) => re.test(l.text));
 const erstes = (re) => sim.log.find((l) => re.test(l.text));
 const meldung = () => sim.log.some((l) => l.art === 'meldung');
+// Betriebsdaten (../daten/betrieb.js): Auftraggeber/innen und Melder aus dem Mitarbeiterverzeichnis
+const BETRIEB = window.BETRIEB || null;
+const person = (id) => (BETRIEB && id ? BETRIEB.person(id) : null);
+const MELDER_PW = (person(BETRIEB && BETRIEB.melder.pumpwerk) || { name: 'Ein Kollege' }).name;
+const auftraggeberText = (p) => (p ? `Auftrag von ${p.name}, ${p.funktion} · Durchwahl -${p.durchwahl}` : '');
 const min = (l) => (l ? Math.round(l.tr / 60000) : null);
 
 // Diagrammvorlagen für den Bericht
@@ -38,7 +43,7 @@ const CH = {
 const SYMPTOM = {
   K1: 'Die Leitwarte meldet „P-001 Förderstrom unter Sollwert“. Die Pumpe läuft mit normaler Drehzahl, FI-001 zeigt aber deutlich weniger als die üblichen 100 m³/h.',
   K2: 'Bei der Wochenkontrolle ist aufgefallen, dass der Füllstand im Vorlagebehälter der Gleitringdichtung von P-001 steigt und die Flüssigkeit trüb aussieht.',
-  K3: 'Ein Kollege berichtet von ungewöhnlich lauten Laufgeräuschen der Pumpe P-001.',
+  K3: `${MELDER_PW} (Kanal & Pumpwerke) berichtet von ungewöhnlich lauten Laufgeräuschen der Pumpe P-001.`,
   K4: 'Beim Rundgang wurde unter der Pumpe P-001 eine Pfütze entdeckt – vermutlich erhöhte Leckage an der Wellendichtung.',
 };
 const pidx = (re, ab = 0) => { const i = sim.log.slice(ab).findIndex((l) => re.test(l.text)); return i < 0 ? -1 : i + ab; };
@@ -98,7 +103,7 @@ const chkWiB = () => { const P = sim.P, x1 = P.p[0]; return [
 const chkEnde = () => { const P = sim.P; return [
   ['Kein Trockenlauf ausgelöst', () => !hat(/Abschaltung durch Trockenlaufschutz/) && !hat(/läuft mit leerem Vorlagebehälter/), 'Trockenlauf zerstört Gleitringdichtungen in kurzer Zeit.'],
   ['Kein Notüberlauf während des Einsatzes', () => P.vUeb < 0.5, 'Ein Abschlag ungereinigten Abwassers ins Gewässer ist meldepflichtig.'],
-  ['Meldung an die Schichtleitung abgegeben', () => hat(/^MELDUNG an Schichtleitung/), 'Befund, festgestellte Ursache, Maßnahmen, Zustand der Pumpen und ggf. Ersatzteile.']]; };
+  ['Meldung abgegeben', () => hat(/^MELDUNG an /), 'Befund, festgestellte Ursache, Maßnahmen, Zustand der Pumpen und ggf. Ersatzteile.']]; };
 function pwChecks(art) {
   const P = sim.P, fix = VOR_ORT_BEHEBBAR.includes(U0());
   if (art === 'werkstatt') return [...chkDiagnose(), ...chkWerkstatt(), ...chkWiB(), ...chkEnde()];
@@ -113,9 +118,9 @@ const REIHENFOLGE_WIB = 'Wiederinbetriebnahme: Entleerung schließen – Vorlage
 function pwMission(karte, art = 'karte') {
   const zufall = art !== 'karte', ziel = art === 'werkstatt'
     ? 'Die Einschubeinheit von P-001 liegt bereits in der Werkstatt, P-002 fördert. Zerlege die Einheit, finde das schadhafte Bauteil, setze es instand und baue P-001 wieder ein. Nimm P-001 fachgerecht wieder in Betrieb (Probelauf mit Schwingungsmessung) und gib eine Meldung mit der festgestellten Ursache ab.'
-    : `Stelle die Ursache fest. Kann sie vor Ort beseitigt werden, tu das. Sonst nimm die baugleiche Reservepumpe P-002 sicher in Betrieb und nimm P-001 fachgerecht außer Betrieb.${art === 'komplett' ? ' Baue dann die Einschubeinheit aus, setze sie in der Werkstatt instand und nimm P-001 wieder in Betrieb.' : ''} Gib eine Meldung mit der festgestellten Ursache an die Schichtleitung ab.`;
+    : `Stelle die Ursache fest. Kann sie vor Ort beseitigt werden, tu das. Sonst nimm die baugleiche Reservepumpe P-002 sicher in Betrieb und nimm P-001 fachgerecht außer Betrieb.${art === 'komplett' ? ' Baue dann die Einschubeinheit aus, setze sie in der Werkstatt instand und nimm P-001 wieder in Betrieb.' : ''} Gib eine Meldung mit der festgestellten Ursache ab.`;
   const titel = { karte: `Pumpwerk: ${KARTEN[karte].kurz}`, zufall: 'Störung Kreiselpumpe (Zufallskarte)', komplett: 'Pumpe: Störung bis Wiederinbetriebnahme', werkstatt: 'Pumpe instand setzen (Werkstatt)' }[art];
-  const symptom = art === 'werkstatt' ? `P-001 wurde heute früh außer Betrieb genommen. Meldung des Frühdienstes: ${SYMPTOM[karte].replace('Die Leitwarte meldet', 'Die Leitwarte meldete').replace('Ein Kollege berichtet', 'Ein Kollege berichtete')}` : `Routinekontrolle im Abwasserpumpwerk Talstraße. ${SYMPTOM[karte]}`;
+  const symptom = art === 'werkstatt' ? `P-001 wurde heute früh außer Betrieb genommen. Meldung des Frühdienstes: ${SYMPTOM[karte].replace('Die Leitwarte meldet', 'Die Leitwarte meldete').replace(`${MELDER_PW} (Kanal & Pumpwerke) berichtet`, `${MELDER_PW} (Kanal & Pumpwerke) berichtete`)}` : `Routinekontrolle im Abwasserpumpwerk Talstraße. ${SYMPTOM[karte]}`;
   return {
     id: { karte: `pw_${karte}`, zufall: 'pw_zufall', komplett: 'pw_komplett', werkstatt: 'pw_werkstatt' }[art], titel, karte, pw: karte, pwOpt: { werkstatt: art === 'werkstatt' }, art, faul: 'S0', bel: 'B0',
     bereich: art === 'werkstatt' ? 'Pumpwerk Talstraße · Werkstatt' : 'Pumpwerk Talstraße · Instandhaltung', dauer: art === 'komplett' ? '60–90 min' : '30–45 min', stufe: 3, start: 'talstr', tab: 'pw', vorlauf: 2, speed: 5,
@@ -187,7 +192,7 @@ function bhfChecks() {
     ['Aufstockung nur mit Untersuchung der Tragfähigkeit', () => !/Aufstockung/.test(empf()) || hat(/AUFTRAG APW-01 an Ingenieurbüro/), 'Eine Aufstockung belastet die vorhandenen Wände zusätzlich; bei Betonkorrosion im Gasraum ist vorher eine Bauwerksuntersuchung nötig.'],
     ['Kein Notüberlauf durch eigene Versuche ausgelöst', () => B.vUeb < 0.5, 'Füll- und Pumpversuche nur bei ausreichender Reserve bis zur Überlaufschwelle durchführen.'],
     ['Anlage ordnungsgemäß verlassen (Pumpen in AUTO, alle Deckel geschlossen)', () => B.modus === 'auto' && B.sperre <= 0 && !Object.values(B.offen).some(Boolean), 'Offene Deckel sind eine Absturzgefahr; die Pumpen müssen wieder automatisch nach Pegel schalten.'],
-    ['Meldung an die Vorgesetzte abgegeben', () => hat(/^MELDUNG an Schichtleitung/), 'Ergebnis der Kapazitätsprüfung, Befunde, erledigte Arbeiten und erteilte Aufträge.'],
+    ['Meldung abgegeben', () => hat(/^MELDUNG an /), 'Ergebnis der Kapazitätsprüfung, Befunde, erledigte Arbeiten und erteilte Aufträge.'],
   ];
 }
 const BHF_MISSION = {
@@ -262,7 +267,7 @@ function pegelChecks() {
     ['Funktionsprüfung: Protokoll „nach der Instandsetzung“ mit neuen Messungen, alle Glieder i. O.', () => { const r = protAuswertung('nach'); return !!(r.erfasst && r.soll && r.ist && r.alleIo); }, 'Erst die Kontrollmessung nach der Reparatur (neuer Abstich, neue Strommessungen) belegt, dass die Messkette wieder stimmt.'],
     ['Anlage in Normalbetrieb übergeben (Sondenbetrieb, Sonde eingehängt, Klemmenkasten zu, Pumpen AUTO)', () => L.modus === 'sonde' && !L.sondeOut && L.lage === 'ok' && !L.kkOffen && P.p.every((x) => x.wahl === 'auto' && x.rep), 'Nach Arbeiten an der Messkette läuft die Niveausteuerung wieder nach LI-001.'],
     ['Kein Notüberlauf und kein Trockenlauf während der Arbeiten', () => P.vUeb < 0.5 && !hat(/Abschaltung durch Trockenlaufschutz/), 'Während der Fehlersuche muss das Pumpwerk weiter sicher fördern.'],
-    ['Meldung an die Schichtleitung abgegeben', meldung, 'Befund mit Messwerten, Ursache, Maßnahme, Ergebnis der Funktionsprüfung.'],
+    ['Meldung abgegeben', meldung, 'Befund mit Messwerten, Ursache, Maßnahme, Ergebnis der Funktionsprüfung.'],
   ];
 }
 const PEGEL_MISSION = {
@@ -307,7 +312,7 @@ const ostVorOrt = () => ['abgehört', 'Schwingschnelle', 'Lagertemperatur', 'Dre
 const ostMission = {
   id: 'ost_bernoulli', titel: 'PW Industriegebiet Ost: Förderstrom zu gering', bereich: 'PW Industriegebiet Ost · Hydraulik (Bernoulli, Anlagenkennlinie)', dauer: '45–60 min', stufe: 3,
   faul: 'S0', bel: 'B0', ost: 'stoer', start: 'ost', tab: 'ost', vorlauf: 4, speed: 5,
-  auftrag: 'Die Leitwarte meldet: „Förderstrom der Pumpstation Industriegebiet Ost zu gering – Rückstau im Zulaufkanal steigt.“ Vor zwei Tagen wurde die ältere Pumpe P-001 gegen ein neues, energieeffizienteres Modell mit Frequenzumrichter getauscht; P-002 ist noch die alte Pumpe. Prüfe vor Ort, was los ist, und überprüfe dabei eure Vermutungen zur Ursache – an der Pumpe selbst, mit einer Gegenprobe durch die Bestandspumpe P-002 und mit einer Kontrolle des Förderstroms über die Pegeländerung im Pumpensumpf (Pumpen kurz aus, Pegel zweimal notieren). Nimm mit dem Frequenzumrichter von P-001 eine Messreihe auf (mindestens fünf Betriebspunkte bei verschiedenen Frequenzen, jeweils über „Messwerte notieren“), aus der du die Anlagenkennlinie bestimmen kannst. Vermeide einen Abschlag über den Notüberlauf, hinterlasse das Pumpwerk im Automatikbetrieb und gib eine Meldung an die Schichtleitung ab.',
+  auftrag: 'Die Leitwarte meldet: „Förderstrom der Pumpstation Industriegebiet Ost zu gering – Rückstau im Zulaufkanal steigt.“ Vor zwei Tagen wurde die ältere Pumpe P-001 gegen ein neues, energieeffizienteres Modell mit Frequenzumrichter getauscht; P-002 ist noch die alte Pumpe. Prüfe vor Ort, was los ist, und überprüfe dabei eure Vermutungen zur Ursache – an der Pumpe selbst, mit einer Gegenprobe durch die Bestandspumpe P-002 und mit einer Kontrolle des Förderstroms über die Pegeländerung im Pumpensumpf (Pumpen kurz aus, Pegel zweimal notieren). Nimm mit dem Frequenzumrichter von P-001 eine Messreihe auf (mindestens fünf Betriebspunkte bei verschiedenen Frequenzen, jeweils über „Messwerte notieren“), aus der du die Anlagenkennlinie bestimmen kannst. Vermeide einen Abschlag über den Notüberlauf, hinterlasse das Pumpwerk im Automatikbetrieb und gib eine Meldung ab.',
   checks: () => { const O = sim.O, [a, b] = O.p; return [
     ['Betriebspunkt vor Ort erfasst (FI-101 und Drücke an P-001)', () => (hat(/angesehen: FI-101/) || hat(/angesehen: APW-02 Steuerung/)) && ((hat(/angesehen: PI 101\.1/) && hat(/angesehen: PI 101\.2/)) || hat(/angesehen: APW-02 Steuerung/)), 'Förderstrom und Förderhöhe (aus Saug- und Druckseite) ergeben den tatsächlichen Betriebspunkt, der mit der Auslegung (80 m³/h bei 25 m) verglichen wird.'],
     ['Anlagendaten bzw. Typenschild der neuen Pumpe angesehen', () => hat(/angesehen: Doku APW-02/) || hat(/angesehen: P-001 \(Kreiselpumpe P-001 \(neue/), 'Auslegungspunkt der Pumpe und Daten der sanierten Druckleitung sind die Grundlage der Analyse.'],
@@ -322,7 +327,7 @@ const ostMission = {
     ['Sofortmaßnahme: P-002 zusätzlich in Betrieb genommen', () => O.spitze || hat(/APW-02 P-002 Wahlschalter AUTO → HAND/), 'Zusätzliche Förderung über die alte Pumpe bremst den Anstieg bzw. hält den Pegel (Spitzenlast-Zuschaltung freigeben oder Parallelbetrieb).'],
     ['Kein Notüberlauf während des Einsatzes', () => O.vUeb < 0.5, 'Ein Abschlag ungereinigten Abwassers ins Gewässer ist meldepflichtig.'],
     ['Pumpwerk im Automatikbetrieb hinterlassen (AUTO, FU FERN, Schieber offen)', () => O.p.every((x) => x.wahl === 'auto' && x.rep && x.vs > 95 && x.vd > 95) && !a.fuOrt, 'Nach der Messung muss die Niveausteuerung wieder übernehmen – HAND ohne Pegelschutz kann den Sumpf leerfahren.'],
-    ['Meldung an die Schichtleitung abgegeben', meldung, 'Befund (Betriebspunkt statt Auslegungspunkt), Ursache (steilere Anlagenkennlinie nach Relining), Sofortmaßnahme und Empfehlung.'],
+    ['Meldung abgegeben', meldung, 'Befund (Betriebspunkt statt Auslegungspunkt), Ursache (steilere Anlagenkennlinie nach Relining), Sofortmaßnahme und Empfehlung.'],
   ]; },
   tabellen: () => [{ titel: 'Notierte Messwerte APW-02', sub: 'Werte, wie sie beim Notieren an FU, FI-101 und Pumpensteuerung abgelesen wurden.',
     kopf: ['Nr.', 'Uhrzeit', 'f P-001 [Hz]', 'FI-101 [m³/h]', 'p_s [bar]', 'p_d [bar]', 'LI-101 [m]', 'in Betrieb'],
@@ -369,14 +374,14 @@ export const MISSIONEN = [
   },
   {
     id: 'bhkw', titel: 'BHKW steht', bereich: 'Faulung · Gas', dauer: '20–30 min', stufe: 2, faul: 'S1', bel: 'B0', start: 'leitwarte', tab: 'faul', vorlauf: 2,
-    auftrag: 'Schichtbeginn 08:00 Uhr. In der Leitwarte steht eine Sammelstörung des BHKW an. Finde vor Ort die Ursache, beseitige sie, wenn das gefahrlos möglich ist, und gib eine Meldung an die Schichtleitung ab.',
+    auftrag: 'Schichtbeginn 08:00 Uhr. In der Leitwarte steht eine Sammelstörung des BHKW an. Finde vor Ort die Ursache, beseitige sie, wenn das gefahrlos möglich ist, und gib eine Meldung ab.',
     checks: [
       ['Bedienfeld des BHKW vor Ort angesehen', () => hat(/angesehen: BHKW G10\.1/), 'Die Leitwarte meldet nur eine Sammelstörung; die genaue Ursache („Gasdruck min PSL 613“) steht am örtlichen Bedienfeld.'],
       ['Gasdruck vor und nach dem Verdichter verglichen (PI 610 / PI 613)', () => hat(/angesehen: PI 610/) && hat(/angesehen: PI 613/), 'Normaler Druck am Speicher, aber kein Druck vor dem BHKW grenzt den Fehler auf die Strecke dazwischen ein.'],
       ['Kugelhahn HA 611 geöffnet', () => sim.S.ha611, 'Hebel quer zur Leitung = geschlossen. Erst mit offenem Hahn kann der Verdichter Gas fördern.'],
       ['Störung am BHKW erfolgreich quittiert', () => hat(/BHKW Störung quittiert – Anlage betriebsbereit/), 'Quittieren ist erst sinnvoll, wenn die Ursache beseitigt ist – sonst steht die Störung sofort wieder an.'],
       ['BHKW läuft wieder', () => sim.S.bhkw === 'betrieb', 'Das BHKW startet automatisch, sobald der Gasspeicher über 45 % gefüllt ist.'],
-      ['Meldung an die Schichtleitung abgegeben', meldung, 'Befund, Ursache, Maßnahme und Hinweis auf die Freigabe nach Wartung gehören in die Meldung.'],
+      ['Meldung abgegeben', meldung, 'Befund, Ursache, Maßnahme und Hinweis auf die Freigabe nach Wartung gehören in die Meldung.'],
     ],
     werte: () => [['Gasspeicher LI 609', f0(sim.S.V / 6), '%'], ['BHKW', { aus: 'bereit', start: 'Start', betrieb: 'Betrieb', stoerung: 'Störung' }[sim.S.bhkw], ''], ['BHKW Leistung el.', f0(sim.S.pel), 'kW'], ['Fackel F6.1', sim.S.fackel ? 'ein' : 'aus', ''], ['Kugelhahn HA 611', sim.S.ha611 ? 'offen' : 'zu', ''], ['Gasdruck PI 613', f0(Math.max(0, sim.S.p613)), 'mbar']],
     charts: [CH.gas, CH.bhkw],
@@ -392,13 +397,13 @@ export const MISSIONEN = [
   },
   {
     id: 'heizung', titel: 'Faulturm kühlt aus', bereich: 'Faulung · Heizung', dauer: '20–30 min', stufe: 2, faul: 'S2', bel: 'B0', start: 'leitwarte', tab: 'faul', vorlauf: 12,
-    auftrag: 'In der Leitwarte steht seit gestern Abend eine Sammelstörung der Heizung Faulung an, die Faulturmtemperatur sinkt langsam. Kläre die Ursache vor Ort, stelle den Normalbetrieb wieder her und gib eine Meldung an die Schichtleitung ab.',
+    auftrag: 'In der Leitwarte steht seit gestern Abend eine Sammelstörung der Heizung Faulung an, die Faulturmtemperatur sinkt langsam. Kläre die Ursache vor Ort, stelle den Normalbetrieb wieder her und gib eine Meldung ab.',
     checks: [
       ['Faulturmtemperatur vor Ort abgelesen (TI 1001)', () => hat(/angesehen: TI 1001/), 'Bestätigt den Leitwartenwert und schließt einen Messfehler aus.'],
       ['Heizwasserpumpe bzw. Schaltkasten im Maschinenhaus geprüft', () => hat(/angesehen: (P11\.1|=\+SK P11\.1)/), 'Die Sammelstörung „Heizung“ nennt keine Ursache; sie steht am Vor-Ort-Schaltkasten.'],
       ['Vor- und Rücklauftemperatur abgelesen', () => hat(/angesehen: TI 1101/) || hat(/angesehen: TI 1102/), 'Abgekühlter Vor- und Rücklauf zeigt: Es zirkuliert kein Heizwasser.'],
       ['Motorschutz eingeschaltet, Pumpe läuft', () => sim.S.p11, 'Nach dem Einschalten sollte geklärt werden, warum der Motorschutz ausgelöst hat.'],
-      ['Meldung an die Schichtleitung abgegeben', meldung, 'Inhalt: Befund, Maßnahme und Empfehlung, die Ursache des Auslösens zu klären.'],
+      ['Meldung abgegeben', meldung, 'Inhalt: Befund, Maßnahme und Empfehlung, die Ursache des Auslösens zu klären.'],
     ],
     werte: () => [['Faulturmtemperatur TI 1001', f1(sim.S.T_ft), '°C'], ['Methangehalt QI 614', f1(sim.S.ch4), 'Vol-%'], ['Faulgas FI 608', f1(sim.S.qProd), 'Nm³/h'], ['Vorlauf TI 1101', f0(sim.S.tVL), '°C'], ['Heizwasserpumpe P11.1', sim.S.p11 ? 'läuft' : 'steht', '']],
     charts: [CH.temp, CH.ch4, CH.bhkw],
@@ -412,7 +417,7 @@ export const MISSIONEN = [
   },
   {
     id: 'geblaese', titel: 'Stromfresser Gebläsestation', bereich: 'Belüftung · MSR · Energie', dauer: '30–45 min', stufe: 3, faul: 'S0', bel: 'B1', start: 'leitwarte', tab: 'bel', vorlauf: 12,
-    auftrag: 'Das Energiemonitoring meldet: Die Gebläsestation braucht seit gestern Nachmittag deutlich mehr Strom als sonst, obwohl sich an Zulauf und Fahrweise nichts geändert hat. Prüfe Leitwarte und Anlage, finde die Ursache und stelle den Normalbetrieb fachgerecht wieder her. Schätze ab, was der Fehler pro Tag an Energie kostet, und gib eine Meldung an die Schichtleitung ab.',
+    auftrag: 'Das Energiemonitoring meldet: Die Gebläsestation braucht seit gestern Nachmittag deutlich mehr Strom als sonst, obwohl sich an Zulauf und Fahrweise nichts geändert hat. Prüfe Leitwarte und Anlage, finde die Ursache und stelle den Normalbetrieb fachgerecht wieder her. Schätze ab, was der Fehler pro Tag an Energie kostet, und gib eine Meldung ab.',
     checks: [
       ['Vergleichsmessung Straße 1 mit dem Handmessgerät', () => hat(/Vergleichsmessung Handmessgerät Straße 1/), 'Erst die unabhängige Messung belegt, dass die Sonde falsch misst und nicht der Prozess gestört ist.'],
       ['QIC 301 vor dem Ziehen der Sonde auf HAND geschaltet', () => hat(/QI 301 aus dem Becken gezogen – Regler QIC 301 steht auf HAND/) && !hat(/QI 301 aus dem Becken gezogen – Regler QIC 301 steht auf AUTO/), 'An Luft zeigt die Sonde die Sättigung (≈ 10 mg/L). Im AUTO-Betrieb würde der Regler die Luft fast ganz zurücknehmen.'],
@@ -422,7 +427,7 @@ export const MISSIONEN = [
       ['Sonde eingesetzt, QIC 301 wieder in AUTO', () => !sim.B.s[0].out && sim.B.s[0].ctrl.auto, 'Erst mit eingesetzter Sonde und AUTO-Betrieb regelt die Anlage wieder selbstständig.'],
       ['QI 301 misst wieder richtig (Abweichung < 0,1 mg/L)', () => Math.abs(sim.B.s[0].meas - sim.B.s[0].o2) < 0.1, 'Kontrolle des Erfolgs der Maßnahme.'],
       ['Belüftung in Automatik hinterlassen (G1.1 AUTO, G1.2 RESERVE, Klappen FERN, Regler AUTO)', () => { const B = sim.B; return B.g[0].mode === 'auto' && B.g[1].mode === 'reserve' && B.s.every((s) => !s.fv.ort && s.ctrl.auto); }, 'Nach Eingriffen vor Ort muss die Anlage wieder im regulären Automatikbetrieb laufen – sonst regelt sie nicht oder verbraucht unnötig Energie.'],
-      ['Meldung an die Schichtleitung abgegeben', meldung, 'Inhalt: Befund (Belag auf QI 301), Maßnahme, Energiemehrverbrauch und Empfehlung (Reinigungsintervall prüfen).'],
+      ['Meldung abgegeben', meldung, 'Inhalt: Befund (Belag auf QI 301), Maßnahme, Energiemehrverbrauch und Empfehlung (Reinigungsintervall prüfen).'],
     ],
     werte: () => { const B = sim.B; return [['QI 301 Anzeige Str. 1', f1(Math.max(0, B.s[0].meas)), 'mg/L'], ['O₂ tatsächlich Str. 1', f1(B.s[0].o2), 'mg/L'], ['Luftmenge Str. 1', f0(B.s[0].L), 'Nm³/h'], ['Luftmenge Str. 2', f0(B.s[1].L), 'Nm³/h'], ['Klappe FV 301 / FV 311', `${f0(B.s[0].klappe)} / ${f0(B.s[1].klappe)}`, '%'], ['Gebläse G1.1 / G1.2', `${f1(B.g[0].hz)} / ${f1(B.g[1].hz)}`, 'Hz'], ['Druck Sammelleitung PI 202', f0(B.pD), 'mbar'], ['Leistung Gebläsestation', f0(B.pkw), 'kW']]; },
     charts: [CH.o2, CH.luft, CH.pgeb],
@@ -457,7 +462,7 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
   BH = bhf || null;
   let aktiv = null, ctx = null, bericht = null;
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-  for (const m of MISSIONEN) { const z = ZUORDNUNG[m.id] || [0, '–', '']; [m.lf, m.nr, m.gruppe] = z; }
+  for (const m of MISSIONEN) { const z = ZUORDNUNG[m.id] || [0, '–', '']; [m.lf, m.nr, m.gruppe] = z; m.auftraggeber = person(BETRIEB && BETRIEB.auftraggeber[m.id]); }
   const nrSort = (a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true });
   $('misList').innerHTML = LERNFELDER.map((L) => {
     const ms = MISSIONEN.filter((m) => m.lf === L.lf).sort(nrSort); if (!ms.length) return '';
@@ -465,7 +470,7 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
     return `<details class="misLF" ${L.lf === 0 ? '' : 'open'}><summary><span class="lfN">${L.lf ? `LF ${L.lf}` : '★'}</span><span class="lfT">${L.titel}<small>${L.sub} · ${ms.length} ${ms.length === 1 ? 'Mission' : 'Missionen'}</small></span></summary>` +
       ms.map((m) => { const kopf = m.gruppe !== grp ? `<div class="misG">${(grp = m.gruppe)}</div>` : '';
         return `${kopf}<details class="misI"><summary><span class="misNr">${m.nr}</span><span class="misTi">${m.titel}</span><span class="st" title="Schwierigkeit">${stars(m.stufe)}</span><span class="misD">${m.dauer}</span></summary>
-        <div class="misB"><div class="misM">${m.bereich}${m.speed ? ` · Zeitraffer ×${m.speed}` : ''}</div><p>${m.auftrag}</p>
+        <div class="misB"><div class="misM">${m.bereich}${m.speed ? ` · Zeitraffer ×${m.speed}` : ''}${m.auftraggeber ? ` · Auftrag von ${m.auftraggeber.name}` : ''}</div><p>${m.auftrag}</p>
         <button class="btn on" data-m="${m.id}">▶ Mission ${m.nr} starten</button></div></details>`; }).join('') + '</details>';
   }).join('');
   ui.overlays.push('mis', 'brief', 'ausw');
@@ -477,7 +482,7 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
   $('misList').onclick = (e) => {
     const id = e.target.dataset.m; if (!id) return;
     let m = MISSIONEN.find((x) => x.id === id);
-    if (m.wuerfel) m = Object.assign(m.wuerfel(), { nr: m.nr, lf: m.lf });
+    if (m.wuerfel) m = Object.assign(m.wuerfel(), { nr: m.nr, lf: m.lf, auftraggeber: m.auftraggeber });
     m = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { titel: `Mission ${m.nr}: ${m.titel}` });
     const exam = $('misExam').checked; ui.erklaer = !exam; setExam(exam);
     startSzenario({ faul: m.faul, bel: m.bel, pw: m.pw || null, pwOpt: m.pwOpt || {}, ost: m.ost || null, speed: m.speed || +$('spSel').value, titel: `Mission „${m.titel}“${exam ? ' (Prüfungsmodus)' : ''}` });
@@ -485,7 +490,7 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
     ui.diagnose = !!(m.pw || m.diag); document.body.classList.toggle('mis-pegel', m.id === 'pegel');
     hilfe.setBeendet(false); bericht = null; aktiv = m; ctx = { t0: performance.now(), tSim0: sim.S.t, exam, werteStart: m.werte ? m.werte() : [] };
     $('mis').style.display = 'none';
-    $('briefT').textContent = m.titel; $('briefM').textContent = `${m.bereich} · ${m.dauer}`; $('briefA').textContent = m.auftragStart || m.auftrag;
+    $('briefT').textContent = m.titel; $('briefM').textContent = `${m.bereich} · ${m.dauer}`; $('briefA').textContent = m.auftragStart || m.auftrag; $('briefV').textContent = auftraggeberText(m.auftraggeber); ui.empfaenger = m.auftraggeber || null;
     $('brief').style.display = 'flex'; $('misBar').style.display = 'flex'; document.body.classList.add('mission'); $('misName').textContent = m.titel;
   };
   $('briefGo').onclick = () => { $('brief').style.display = 'none'; walk.enter(aktiv ? aktiv.start : 'leitwarte'); if (aktiv) { if (aktiv.tab) ui.showPLS(aktiv.tab); if (aktiv.werkstattStart && !ctx.wsGeoeffnet) { ctx.wsGeoeffnet = true; wks.open(); } } };
@@ -514,6 +519,6 @@ export function initMissionen({ ui, walk, wks, setExam, bhf }) {
     try { await navigator.clipboard.writeText(txt); ui.toast('Bericht und Protokoll kopiert.'); } catch { ui.toast('Kopieren nicht möglich.'); }
   };
   $('auswClose').onclick = () => { $('ausw').style.display = 'none'; };
-  $('auswNeu').onclick = () => { $('ausw').style.display = 'none'; hilfe.setBeendet(false); bericht = null; aktiv = null; ui.diagnose = null; ctx = null; $('misBar').style.display = 'none'; document.body.classList.remove('mission'); setExam(false); ui.erklaer = true; open(); };
+  $('auswNeu').onclick = () => { $('ausw').style.display = 'none'; hilfe.setBeendet(false); bericht = null; aktiv = null; ui.diagnose = null; ui.empfaenger = null; ctx = null; $('misBar').style.display = 'none'; document.body.classList.remove('mission'); setExam(false); ui.erklaer = true; open(); };
   setInterval(() => { if (aktiv) { const s = Math.floor((performance.now() - ctx.t0) / 1000); $('misTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; } }, 1000);
 }

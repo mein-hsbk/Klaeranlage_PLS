@@ -158,6 +158,7 @@
   @media (max-width:600px){#bMis .t{display:none}}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#16213e;color:#b2bec3;font-size:14px;z-index:9}
 </style>
+<script src="../daten/betrieb.js"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js",
             "three/addons/":"./vendor/addons/"}}
@@ -167,7 +168,7 @@
 <canvas id="c"></canvas>
 <div id="labels"></div>
 <div id="top">
-  <div><h1>Kläranlage Schwierbach · 3D</h1><div class="sub">50.000 EW · Q<sub>TW</sub> 12.000 m³/d<span class="qmax"> · Q<sub>max</sub> 30.000 m³/d</span></div></div>
+  <div><h1><a href="../" title="Zur Startseite des Betriebs" style="color:inherit;text-decoration:none">Kläranlage Schwierbach</a> · 3D</h1><div class="sub">50.000 EW · Q<sub>TW</sub> 12.000 m³/d<span class="qmax"> · Q<sub>max</sub> 30.000 m³/d</span></div></div>
   <div class="sp"></div>
   <div style="text-align:right"><div id="simClock"></div></div>
   <button class="btn" id="bMis" title="Missionen starten">🎯<span class="t"> Missionen</span></button>
@@ -230,7 +231,7 @@
   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn on" id="bewOk">Im Protokoll notieren</button></div>
 </div></div>
 <div class="ov" id="meld"><div class="card">
-  <h2>Meldung an die Schichtleitung</h2>
+  <h2 id="meldH">Meldung an die Schichtleitung</h2>
   <div class="sub">Befund, vermutete Ursache, durchgeführte oder vorgeschlagene Maßnahme</div>
   <div id="meldDiagW" style="display:none;margin-bottom:8px"><label class="sub" for="meldDiag">Festgestellte Ursache</label><select id="meldDiag" style="width:100%;font-size:15px;padding:6px;border-radius:6px;background:#0f3460;color:#fff;border:1px solid #2d4a7a;margin-top:4px"></select></div>
   <textarea id="meldText"></textarea>
@@ -246,6 +247,7 @@
 <div class="ov" id="brief"><div class="card">
   <div class="sub" id="briefM"></div><h2 id="briefT"></h2>
   <p id="briefA" class="auftrag"></p>
+  <div class="sub" id="briefV" style="margin-top:8px"></div>
   <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn on" id="briefGo">Los geht's ›</button></div>
 </div></div>
 <div class="ov" id="ausw"><div class="card wide rp">

@@ -239,7 +239,7 @@ export function buildOst(scene, h, hooks = {}) {
         ['', 'Pumpensumpf mit Stauraum: Grundfläche 50 m² (gleichbleibend von 0,5 bis 2,8 m)'],
         ['b', 'Steuerung'],
         ['', 'Ein 1,60 m · Aus 0,80 m · Spitzenlast-Zuschaltung P-002: deaktiviert'],
-        ['', 'Freigabe durch: Pumpenservice Rhein-Ruhr / Stadtwerke, Abt. Netze'],
+        ['', 'Freigabe durch: Pumpenservice Rhein-Ruhr / Abwasserbetrieb, Netzmeisterin'],
       ];
       ctx.font = `${W * 0.025}px Arial`; const sk = Math.min(1, W * 0.9 / Math.max(...L.map(([, t]) => ctx.measureText(t).width)));
       L.forEach(([st, t], k) => { ctx.font = st === 'b' ? `bold ${W * 0.027 * sk}px Arial` : `${W * 0.025 * sk}px Arial`; ctx.fillText(t, W * 0.05, Hc * (0.085 + k * Math.min(0.053, 0.89 / L.length))); });

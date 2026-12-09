@@ -1,6 +1,6 @@
 # 3D-Ansicht Kläranlage Schwierbach
 
-Erreichbar unter `…/Klaeranlage_PLS/3d/` (Link aus dem PLS). Läuft ohne Build-Schritt direkt
+Erreichbar unter `…/Klaeranlage_PLS/3d/` (Link von der Startseite und aus dem Leitstand). Auftraggeber/innen der Missionen und der Empfänger der Meldung kommen aus `../daten/betrieb.js`. Läuft ohne Build-Schritt direkt
 von GitHub Pages. three.js liegt lokal in `vendor/`; die Seite braucht kein CDN und funktioniert offline,
 wenn der Ordner `docs/` z. B. von einem Schulrechner ausgeliefert wird.
 
