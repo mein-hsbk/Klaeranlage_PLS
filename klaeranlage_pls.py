@@ -1492,7 +1492,7 @@ def _(
 
         # Header
         hdr = f'''<div class="pls"><div class="pls-hdr">
-            <h2>🏭 Kläranlage Schwierbach – Prozessleitsystem</h2>
+            <h2><a href="../" title="Zur Startseite des Betriebs" style="color:inherit;text-decoration:none">🏭 Kläranlage Schwierbach</a> – Prozessleitsystem</h2>
             <div class="pls-st">
                 <span><span class="pls-dot" style="background:#00b894"></span> ONLINE</span>
                 <span>EW: 50.000</span>
@@ -1505,8 +1505,8 @@ def _(
         overview = mo.Html(f'''<div class="pls">
         {alm}
         <div class="pls-c" style="padding:0;overflow:hidden;border-color:#0984e3">
-            <a href="./3d/" target="_blank" rel="noopener" style="display:block;position:relative;text-decoration:none;color:#ffffff">
-                <img src="./3d/klaeranlage_iso.jpg" alt="Isometrische Ansicht der Kläranlage Schwierbach"
+            <a href="../3d/" target="_blank" rel="noopener" style="display:block;position:relative;text-decoration:none;color:#ffffff">
+                <img src="../3d/klaeranlage_iso.jpg" alt="Isometrische Ansicht der Kläranlage Schwierbach"
                      style="display:block;width:100%;height:auto;max-height:360px;object-fit:cover">
                 <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(rgba(22,33,62,0),rgba(22,33,62,0.94))">
                     <div style="font-size:1.05em;font-weight:bold">🧭 Anlage in 3D</div>
@@ -5225,7 +5225,7 @@ def _(
     <div style="font-weight:bold;color:#1F4E79;font-size:1.05em">📞 Rückmeldung Instandhaltung / Werkstatt</div>
     <div style="font-size:0.85em;color:#555">zu Auftrag {_auftrag_nr} · heute, {_rm_zeit} Uhr</div>
   </div>
-  <p style="margin:0 0 8px"><strong>Von:</strong> Werkstattmeister Instandhaltung<br>
+  <p style="margin:0 0 8px"><strong>Von:</strong> Jan Brandt, Werkstattmeister Instandhaltung (Durchwahl -140)<br>
   <strong>An:</strong> Anlagenfahrer (Auszubildende/-r)</p>
   <p style="margin:0 0 8px">Moin, euer Auftrag ist angekommen. Ich war gerade am Pumpensumpf und habe mir HS-101 angesehen:
   Der <strong>Bügel (Pos. 166)</strong> ist durch den Anfahrschaden bleibend verbogen. Alles andere sieht auf den ersten Blick

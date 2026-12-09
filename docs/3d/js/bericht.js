@@ -23,7 +23,8 @@ export function sammleBericht(m, ctx) {
     auftrag: m.auftragStart || m.auftrag, checks, kennzahl: m.kennzahl ? m.kennzahl() : '', kzTitel: m.kennzahlTitel || 'Energie / Kennzahl', werte,
     charts: (m.charts || []).map((c) => ({ ...c, t0: tStart - (m.vorlauf || 2) * 3600, t1: tEnd, tStart, data: hist[c.src] })),
     hinweise: m.hinweise ? m.hinweise(ereignisse) : [], ereignisse, alarme, tabellen: m.tabellen ? m.tabellen() : [],
-    meldungen: ereignisse.filter((e) => e.art === 'meldung').map((e) => e.text.replace(/^MELDUNG an Schichtleitung: /, '')),
+    meldungen: ereignisse.filter((e) => e.art === 'meldung').map((e) => e.text.replace(/^MELDUNG an [^:]+: /, '')),
+    empfaenger: m.auftraggeber ? m.auftraggeber.name : 'die Schichtleitung',
     szenario: m.szenario ? m.szenario() : '',
     hilfe: ctx.hilfeText || '',
   };
@@ -190,7 +191,7 @@ export async function berichtAlsPDF(r) {
   h2('Zeitstrahl der Handlungen');
   if (r.ereignisse.length) tabelle(['Nr.', 'Echtzeit', 'Anlage', 'Handlung'], r.ereignisse.map((e) => [String(e.nr), e.real, e.sim, e.text]), [10, 18, 24, CW - 52]);
   else text('Keine Handlungen protokolliert.');
-  if (r.meldungen.length) { h2('Meldung an die Schichtleitung'); for (const m of r.meldungen) text(m, { size: 10 }); }
+  if (r.meldungen.length) { h2(`Meldung an ${r.empfaenger || 'die Schichtleitung'}`); for (const m of r.meldungen) text(m, { size: 10 }); }
   if (r.alarme.length) { h2('Meldungen der Leitwarte'); tabelle(['Anlage', 'Meldung'], r.alarme.map((e) => [e.sim, e.text]), [24, CW - 24]); }
   if (r.szenario) { h2('Gezogenes Szenario'); text(r.szenario, { size: 9.6 }); }
   if (r.hilfe) { h2('Hilfe genutzt'); text(r.hilfe, { size: 9.6 }); }
