@@ -125,3 +125,44 @@ Missionen sind nach Lernfeldern (Umwelttechnologe/-in für Abwasserbewirtschaftu
 LF 6: 6.1–6.4 Störungskarten PW Talstraße, 6.5 Zufallskarte, 6.6 Werkstatt, 6.7 Störung bis Wiederinbetriebnahme,
 6.8 PW Industriegebiet Ost: Förderstrom zu gering (Bernoulli/Anlagenkennlinie) ·
 LF 12: 12.1 BHKW steht, 12.2 Faulturm kühlt aus · LF 15: 15.1 Stromfresser Gebläsestation, 15.2 Pegelmessung PW Talstraße unplausibel.
+
+## Weihnachtsspiel „Weihnachtschaos in Schwierbach“ (`weihnachten/`)
+
+Abgeschlossener Spielmodus für eine Unterrichtsstunde (ca. 45 Minuten) kurz vor den Ferien. Erreichbar über den roten
+Knopf „🎄 Weihnachtsspiel“ in der 3D-Ansicht oder direkt unter `…/3d/weihnachten/`. Keine Wirkung auf Simulation,
+Missionen oder Berichte. Läuft wie die 3D-Ansicht ohne Build und ohne Internet (three.js aus `../vendor/`).
+
+| Spiel | Dauer | Inhalt |
+|-------|-------|--------|
+| 🎁 Geschenke am Rechen | 75 s | Rechengreifer fischt Geschenke und Feuchttücher aus dem Zulaufgerinne, Kohle meiden, Kombo ×2/×3, Jupps Gummistiefel als Bonus |
+| 🍷 Glühweinwelle im Pumpwerk | 90 s | Pegel im PW Talstraße per FU (P-001) und Zuschaltung P-002 im Sollbereich 1,20–2,00 m halten; angekündigte Zulaufwellen, Notüberlauf ab 2,80 m, Trockenlauf unter 0,30 m |
+| 🐦 Möwenalarm an der Nachklärung | 60 s | Möwen mit Schneebällen von den Lebkuchen fernhalten, Bonus für Trefferquote und gerettete Lebkuchen, Schlitten nicht treffen |
+| 🗼 Geschenketurm am Faulturm | max. 90 s | Stapelspiel, Überstand fällt ab, Bonus für genaue Treffer und für mehr als 20 m (Faulturmhöhe) |
+
+Jedes Spiel darf beliebig oft gespielt werden; es zählt der Bestwert je Spiel, die Summe ergibt die Gesamtpunktzahl.
+Der Spielstand liegt im Browser (`localStorage`), Name und Klasse werden beim ersten Start abgefragt.
+
+**Bestenliste ohne Server:** Am Ende speichern die Schülerinnen und Schüler über „⬇ Ergebnis speichern“ eine Datei
+`Weihnachtsspiel_<Klasse>_<Name>.json` und legen sie im Klassenordner (IServ) ab. Klappt der Download nicht, gibt es
+„Code kopieren“ als Ausweg. Die Lehrerseite `weihnachten/auswertung.html` liest beliebig viele Dateien per Drag-and-drop
+oder Dateiauswahl ein (funktioniert auch per Doppelklick direkt von der Festplatte), zeigt die Bestenliste mit Klassenfilter,
+die Auszeichnungen und startet eine **Siegerehrung** im Vollbild (Klick/Leertaste = nächste Folie, Trommelwirbel vor jedem Namen).
+CSV-Export für die Notenliste ist dabei. Mehrere Dateien derselben Person: Es zählt die mit den meisten Punkten.
+
+Auszeichnungen: Platz 1–3 (Goldener Rechen, Silberner Schieber, Bronzene Pumpe), je Spiel der Bestwert (Goldener Greifer,
+Pegelflüsterer/in, Möwenschreck, Turmbaumeister/in), Fleißigste Klärwerkself (meiste Runden) und fünf Abzeichen aus dem Spiel
+(Jupps Stiefel, Kein Tropfen daneben, Schneeball-Scharfschütze/in, Millimeterarbeit, Höher als der Faulturm).
+
+Jede Datei trägt eine Prüfsumme (`ergebnis.js`). Von Hand veränderte Dateien oder unmögliche Punktzahlen markiert die
+Lehrerseite mit ⚠ und wertet sie erst nach Freigabe. Das erschwert Schummeln, verhindert es aber nicht: Wer den Quelltext
+liest oder den Browserspeicher bearbeitet, kann Punkte fälschen.
+
+Vorschlag für den Ablauf: 5 min Einführung (Link verteilen, Namen eintragen), ca. 30 min spielen, Ergebnis speichern und
+in den Klassenordner legen, 10 min Siegerehrung am Beamer.
+
+| Datei | Inhalt |
+|-------|--------|
+| `weihnachten/index.html` | Spielseite: Anmeldung, Übersicht, Rahmen (Countdown, Punkte, Rundenende), Ton (standardmäßig aus) |
+| `weihnachten/minispiele.js` | Die vier Minispiele und die Kulisse der Übersicht |
+| `weihnachten/ergebnis.js` | Spiele, Abzeichen, Ergebnisdatei mit Prüfsumme, Prüfung (klassisches Skript, auch für die Lehrerseite) |
+| `weihnachten/auswertung.html` | Lehrerseite: Einlesen, Bestenliste, Auszeichnungen, Siegerehrung, CSV |

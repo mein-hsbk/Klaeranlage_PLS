@@ -155,7 +155,7 @@
   .rpBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:sticky;bottom:-14px;background:#16213e;padding:10px 0}
   .kz{font-size:13px;color:#ffeaa7;background:#0f3460;padding:8px 10px;border-radius:6px}
   body.exam #walkSt,body.exam #labels{display:none !important}
-  @media (max-width:600px){#bMis .t{display:none}}
+  @media (max-width:600px){#bMis .t,#bXmas .t{display:none}}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#16213e;color:#b2bec3;font-size:14px;z-index:9}
 </style>
 <script src="../daten/betrieb.js"></script>
@@ -175,6 +175,7 @@
   <button class="btn" id="bPLS" title="Leitwarte (Tab)">Leitwarte</button>
   <button class="btn" id="bWalk" title="Anlage in Ich-Perspektive begehen">🚶 Begehen</button>
   <button class="btn" id="bHome" title="Gesamtansicht">⌂<span class="t"> Übersicht</span></button>
+  <a class="btn" id="bXmas" href="weihnachten/" title="Weihnachtsspiel: vier Minispiele mit Bestenliste" style="text-decoration:none;background:#c0392b;border-color:#e74c3c">🎄<span class="t"> Weihnachtsspiel</span></a>
 </div>
 <div id="cross"></div>
 <div id="hint"></div>
